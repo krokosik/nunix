@@ -77,10 +77,16 @@ skill for the full migration runbook and postgres patterns.
 ## Agent skills
 
 - Skills hosted on GitHub are added as non-flake inputs (`flake = false`)
-  in `flake.nix`, under `# AGENT SKILLS`. List the skill folders to link in
-  `externalSkills` in `home-manager/private/common/slop.nix`, which links
-  them into the Claude Code, Codex and OpenCode skills directories. Update
-  one with `nix flake update <input>`.
+  in `flake.nix`, under `# AGENT SKILLS`. Select collection folders in
+  `home-manager/private/common/skills.nix`; `ai/package-skills.nix` packages
+  them with `installAgentSkills` from the existing unstable input (the stable
+  pin lacks the hook). Automatic discovery is disabled to preserve selection.
+  Update a collection with `nix flake update <input>`.
+- `home-manager/agent-skills.nix` links `nunix.agentSkills.sources` into each
+  enabled agent's skill directory. Application modules register whole skill
+  directories in this shared option; do not add per-agent links or inspect
+  package outputs during evaluation. Direct store links need no
+  `environment.pathsToLink` setting.
 - `ai/skills/` is only for personal skills written and maintained in this
   repo. Never copy a third-party skill into it.
 

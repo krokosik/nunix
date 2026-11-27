@@ -11,10 +11,12 @@ let
   inherit (lib.strings) makeBinPath;
   rea = config.programs.rea.package;
   reaSkill = "${rea}/lib/node_modules/rea-agents/skills/reverse-engineer-anything";
-  codexConfigDir = config.home.sessionVariables.CODEX_HOME;
 in
 {
-  imports = singleton inputs.rea-flake.homeManagerModules.default;
+  imports = [
+    ./agent-skills.nix
+    inputs.rea-flake.homeManagerModules.default
+  ];
 
   programs = {
     rea = {
@@ -51,9 +53,5 @@ in
     };
   };
 
-  home.file = {
-    "${codexConfigDir}/skills/reverse-engineer-anything".source = reaSkill;
-    "${config.programs.claude-code.configDir}/skills/reverse-engineer-anything".source = reaSkill;
-  };
-  xdg.configFile."opencode/skills/reverse-engineer-anything".source = reaSkill;
+  nunix.agentSkills.sources.reverse-engineer-anything = reaSkill;
 }

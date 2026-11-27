@@ -6,7 +6,7 @@
   ...
 }:
 let
-  inherit (lib.attrsets) genAttrs listToAttrs nameValuePair;
+  inherit (lib.attrsets) genAttrs;
   inherit (lib.generators) toJSON;
   inherit (lib.hm.dag) entryAfter;
   inherit (lib.lists) concatMap singleton;
@@ -22,7 +22,6 @@ let
     ;
   agentPackages = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
   inherit (agentPackages) rtk;
-  skillsPath = "${../../../ai/skills}";
   # Shared NixOS environment notes (fish, run0, comma, nix-ld, ...).
   environmentContext = ../../../ai/context/nixos-environment.md;
   # Read-only commands every harness may run without asking. Each also gets an
@@ -55,81 +54,7 @@ let
   codexConfigStateTarget = removePrefix config.home.homeDirectory "${config.xdg.stateHome}/nunix/codex-config.toml";
   macierzBaseUrl = "http://macierz.qot.internal:11789/v1";
   claudeConfigDir = "${config.xdg.configHome}/claude";
-  # Skills hosted on GitHub come from non-flake inputs; ai/skills holds only
-  # personal ones. Each entry links the named skill folders under `src` into
-  # every harness's skills directory.
-  externalSkills = [
-    {
-      src = "${inputs.grafana-skills}/skills/grafana-core";
-      names = singleton "dashboarding";
-    }
-    # patent-drawing needs schematic-figure linked next to it.
-    {
-      src = "${inputs.schematic-figure}/.claude/skills";
-      names = [
-        "schematic-figure"
-        "patent-drawing"
-      ];
-    }
-    {
-      src = "${inputs.obsidian-skills}/plugins/obsidian/skills";
-      names = [
-        "defuddle"
-        "json-canvas"
-        "knap"
-        "obsidian-bases"
-        "obsidian-cli"
-        "obsidian-headless"
-        "obsidian-markdown"
-      ];
-    }
-    # This list omits Anthropic-branded skills, claude-api (built into Claude
-    # Code), and the always-on nudges (academy-guide, discernment-nudge).
-    {
-      src = "${inputs.anthropic-skills}/skills";
-      names = [
-        "algorithmic-art"
-        "canvas-design"
-        "doc-coauthoring"
-        "docx"
-        "frontend-design"
-        "mcp-builder"
-        "pdf"
-        "pptx"
-        "skill-creator"
-        "theme-factory"
-        "web-artifacts-builder"
-        "webapp-testing"
-        "xlsx"
-      ];
-    }
-    {
-      src = "${inputs.tutor-skills}/skills";
-      names = [
-        "tutor"
-        "tutor-setup"
-      ];
-    }
-    {
-      src = "${inputs.zotero-mcp}/src/zotero_mcp/skills";
-      names = singleton "zotero-cli";
-    }
-  ];
-  externalSkillFiles = listToAttrs (
-    concatMap
-      (
-        skillsDir:
-        concatMap (
-          { src, names }:
-          map (name: nameValuePair "${skillsDir}/${name}" { source = "${src}/${name}"; }) names
-        ) externalSkills
-      )
-      [
-        "${claudeConfigDir}/skills"
-        "${codexConfigDir}/skills"
-        "${config.xdg.configHome}/opencode/skills"
-      ]
-  );
+
 in
 {
   sops.secrets = {
@@ -160,8 +85,7 @@ in
       # Symlink the RTK instructions directly instead of `@`-importing a
       # store path, which Claude Code treats as an external import.
       "${claudeConfigDir}/CLAUDE.md".source = "${rtk}/libexec/rtk/hooks/rtk-awareness.md";
-    }
-    // externalSkillFiles;
+    };
 
     activation = {
       # `rtk init --opencode` also installs the Claude Code integration, which
@@ -183,7 +107,6 @@ in
       enable = true;
       package = agentPackages.claude-code;
       configDir = claudeConfigDir;
-      skills = skillsPath;
       enableMcpIntegration = config.programs.mcp.enable;
 
       # This file is loaded alongside CLAUDE.md, which remains the RTK instructions.
@@ -222,7 +145,6 @@ in
     codex = {
       enable = true;
       package = agentPackages.codex;
-      skills = skillsPath;
       enableMcpIntegration = config.programs.mcp.enable;
 
       # Write to a separate file, so Codex keeps appending accepted approvals
@@ -313,7 +235,6 @@ in
         nixpkgs-fmt
         ruff
       ];
-      skills = skillsPath;
       enableMcpIntegration = config.programs.mcp.enable;
       context = environmentContext;
 

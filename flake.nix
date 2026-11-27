@@ -61,6 +61,11 @@
       flake = false;
     };
 
+    context7-skills = {
+      url = "github:upstash/context7";
+      flake = false;
+    };
+
     schematic-figure = {
       url = "github:lgwrightlab/schematic-figure";
       flake = false;

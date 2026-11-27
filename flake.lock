@@ -179,6 +179,22 @@
         "type": "github"
       }
     },
+    "context7-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795707514,
+        "narHash": "sha256-73TS4SEp6iQjCeUns0llqgk0Wa+amZI56pxooCFZ9KQ=",
+        "owner": "upstash",
+        "repo": "context7",
+        "rev": "a79b264e08bf441ee8f4ef65a27b93783b92d45d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "upstash",
+        "repo": "context7",
+        "type": "github"
+      }
+    },
     "dank-greeter": {
       "inputs": {
         "dank-qml-common": "dank-qml-common",
@@ -1341,6 +1357,7 @@
       "inputs": {
         "anthropic-skills": "anthropic-skills",
         "authentik-nix": "authentik-nix",
+        "context7-skills": "context7-skills",
         "dank-greeter": "dank-greeter",
         "deploy-rs": "deploy-rs",
         "disko": "disko",
