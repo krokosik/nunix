@@ -322,3 +322,30 @@ Encrypt the generated `key.pem` and `cert.pem` into that host's secrets file as
 - [Home Manager Option Search](https://home-manager-options.extranix.com/)
 - [NixOS & Flakes Book](https://nixos-and-flakes.thiscute.world/) - an excellent
   introductory book by Ryan Yin
+
+## LAN media library
+
+Isis and horus automount `192.168.1.17:/` at `/mnt/media`. Only `movies`
+and `tv` are exported, through a separate bind-mounted NFSv4 tree on osiris.
+Downloads and images are excluded. The whole `192.168.1.0/24` subnet has
+read/write access using client-supplied UIDs; root is squashed. Your UID 1000
+uses osiris's server-side `media` group membership. No secrets are required.
+
+After deploying osiris, explicitly repair existing library ACLs once:
+`run0 systemctl start media-library-permissions.service`. This preserves
+ownership and adds media group access and default directory ACLs. Hard-linked
+files also receive the ACL through their shared inode. The scan never runs at
+boot; repeat it explicitly if imported files have restrictive permissions.
+
+Deploy the clients after the server. Close applications using the old mount,
+then run `run0 systemctl stop mnt-media.mount` and
+`run0 systemctl restart mnt-media.automount` on each client. Opening
+`/mnt/media` triggers mounting. Check create, edit, rename and delete operations
+with temporary files in both library directories as your normal user, and
+confirm downloads and images are absent. Check service playback on osiris too.
+
+For failures, inspect `journalctl --unit=mnt-media.mount` on the client and
+`journalctl --unit=nfs-server` on osiris. Boot does not require the server;
+initial mounting times out after 15 seconds and idle mounts expire after ten
+minutes. Active hard-mounted operations can wait during a server outage and
+resume when it returns. Do not force-unmount during writes.

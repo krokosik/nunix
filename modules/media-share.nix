@@ -1,13 +1,15 @@
 {
-  # Osiris exports its media dataset as the NFSv4 root.
+  # Osiris exports movies and TV as the NFSv4 root.
   # Mount on demand so that an unavailable server does not delay boot.
   fileSystems."/mnt/media" = {
-    # The short hostname resolves through Tailscale. This export is LAN-only.
+    # Use the reserved LAN address; this export is LAN-only.
     device = "192.168.1.17:/";
     fsType = "nfs";
     options = [
       "nfsvers=4.2"
-      "ro"
+      "rw"
+      "proto=tcp"
+      "hard"
       "nosuid"
       "nodev"
       "_netdev"
