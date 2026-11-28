@@ -7,7 +7,7 @@
 let
   inherit (lib.lists) elem singleton;
   inherit (lib.modules) mkIf;
-  inherit (lib.strings) concatStringsSep;
+  inherit (lib.strings) concatStringsSep fileContents;
 
   inherit (config.networking) hostName;
   etcPath = name: "/etc/${config.environment.etc.${name}.target}";
@@ -16,8 +16,7 @@ let
   # must stay under 255 bytes. That is why it points at short /etc paths instead
   # of the long store paths of the secrets input. Each system gets its own URL,
   # so that Nix tracks build slots and features separately for each entry.
-  builderUrl =
-    system:
+  storeUrl =
     "${config.nunix.grpcStore.url}?"
     + concatStringsSep "&" [
       "ca-cert=${etcPath "nix-grpc-store/ca.crt"}"
@@ -25,8 +24,8 @@ let
       "client-key=${config.sops.secrets.nix_grpc_store_tls_key.path}"
       # If the daemon is unreachable, give up quickly so that Nix builds locally instead
       "connect-timeout=2"
-      "system=${system}"
     ];
+  builderUrl = system: "${storeUrl}&system=${system}";
 in
 {
   imports = singleton "${inputs.nix-grpc-store}/nixos/client.nix";
@@ -77,7 +76,14 @@ in
         }
       ];
 
-      settings.builders-use-substitutes = true;
+      settings = {
+        builders-use-substitutes = true;
+        # Substitute completed outputs before realising their build inputs.
+        substituters = singleton storeUrl;
+        trusted-public-keys = singleton (
+          fileContents "${inputs.my-secrets}/nix-grpc-store/signing-key.pub"
+        );
+      };
     };
   };
 }
