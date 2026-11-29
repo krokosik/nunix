@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -172,6 +173,15 @@ in
           enable = true;
           config.ExtractionDuringLibraryScan = true;
         };
+
+        # Try again on 26.11 and nixflix v6
+        # LAPSE = {
+        #   enable = true;
+        #   package = inputs.nixflix.lib.jellyfinPlugins.fromRepo {
+        #     version = "2.2.0";
+        #     hash = "sha256-16jaQRh1rIFE27nSSEWNF7UjVsPJDaRf24Ews0BZGas=";
+        #   };
+        # };
       };
 
       libraries =
