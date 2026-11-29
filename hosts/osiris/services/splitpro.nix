@@ -1,42 +1,45 @@
 {
   config,
+  inputs,
   lib,
   ...
 }:
 let
   inherit (lib.lists) singleton;
-  name = "splitpro";
-  db = config.mkPostgresServices.splitpro.dbName;
+  cfg = config.services.split-pro;
+  route = config.mkTraefikServices.splitpro;
   oidc = config.mkAuthentik.oidcApps.splitpro;
-  containerUnit = config.mkContainerServices.${name}.serviceUnit;
+  secret = name: config.sops.secrets.${name}.path;
+  unit = "split-pro.service";
 in
 {
-  mkPostgresServices.splitpro = {
-    extraCommands = [
-      "CREATE EXTENSION IF NOT EXISTS pg_cron;"
-      "GRANT USAGE ON SCHEMA cron TO \"${db}\";"
-      "GRANT ALL ON ALL TABLES IN SCHEMA cron TO \"${db}\";"
-      "GRANT ALL ON ALL SEQUENCES IN SCHEMA cron TO \"${db}\";"
-    ];
-  };
+  imports = singleton inputs.split-pro.nixosModules.default;
 
-  # --- POSTGRESQL EXTENSIONS ---
-  services.postgresql = {
-    extensions = pp: singleton pp.pg_cron;
-    settings = {
-      shared_preload_libraries = singleton "pg_cron";
-      "cron.database_name" = db;
-      "cron.timezone" = "UTC";
+  # Uses the module defaults for the database: a local `split-pro` database and role with peer
+  # authentication over the Unix socket, plus pg_cron. The data comes from the container's
+  # `splitpro` database, renamed by hand when switching from Docker.
+  services.split-pro = {
+    enable = true;
+    url = route.fullHostname;
+    defaultHomepage = "/balances";
+    currency.rateProvider = "nbp";
+    email.enableInvites = false;
+
+    auth = {
+      secretFile = secret "nextauth_secret";
+      authentik = {
+        issuer = oidc.issuerUrl;
+        clientIdFile = secret oidc.credentials.clientId.secretName;
+        clientSecretFile = secret oidc.credentials.clientSecret.secretName;
+      };
     };
-  };
 
-  # Image runs as UID 1234; keep-id maps it onto the host `splitpro` user.
-  mkContainerServices.splitpro = {
-    uid = 2004;
-    ctrUid = 1234;
-    port = 3000;
-    hostPorts = singleton 5432; # postgres, seen from 127.0.0.1
-    stateDirs = singleton "/var/lib/splitpro/uploads";
+    # Keep the VAPID key pair from the container, so that existing push subscriptions keep working.
+    pushNotifications = {
+      email = "krokosik@pm.me";
+      publicKey = "BBCQQPBEJLoWKY3QL3JPfBgKb_1zP5K-dHt2C5OOlc8KI9dDyHVV00uG0Z2o7IUE4TowfCMxQZq0uTZPL3SFmlM";
+      privateKeyFile = secret "webpush_private_key";
+    };
   };
 
   mkAuthentik.oidcApps.splitpro = {
@@ -44,61 +47,33 @@ in
     displayGroup = "Finance";
     accessGroup = "users";
     iconUrl = "https://raw.githubusercontent.com/krokosik/split-pro/main/public/logo_circle.png";
-    launchUrl = "${config.mkTraefikServices.splitpro.fullHostname}/auth/signin";
-    redirectUris = singleton "${config.mkTraefikServices.splitpro.fullHostname}/api/auth/callback/authentik";
-    logoutUri = "${config.mkTraefikServices.splitpro.fullHostname}/api/auth/signout";
+    launchUrl = "${route.fullHostname}/auth/signin";
+    redirectUris = singleton "${route.fullHostname}/api/auth/callback/authentik";
+    logoutUri = "${route.fullHostname}/api/auth/signout";
   };
 
-  sops = {
-    secrets = {
-      nextauth_secret.key = "splitpro/nextauth_secret";
-      webpush_public_key.key = "splitpro/webpush_public_key";
-      webpush_private_key.key = "splitpro/webpush_private_key";
-      webpush_email.key = "splitpro/webpush_email";
+  sops.secrets = {
+    nextauth_secret = {
+      key = "splitpro/nextauth_secret";
+      restartUnits = singleton unit;
     };
-    templates."splitpro.env" = {
-      content = /* bash */ ''
-        NEXTAUTH_SECRET=${config.sops.placeholder.nextauth_secret}
-        DATABASE_URL=postgresql://${db}:${
-          config.sops.placeholder.${config.mkPostgresServices.splitpro.secretName}
-        }@127.0.0.1:5432/${db}
-        AUTHENTIK_ID=${config.sops.placeholder.${oidc.credentials.clientId.secretName}}
-        AUTHENTIK_SECRET=${config.sops.placeholder.${oidc.credentials.clientSecret.secretName}}
-        WEB_PUSH_PUBLIC_KEY=${config.sops.placeholder.webpush_public_key}
-        WEB_PUSH_PRIVATE_KEY=${config.sops.placeholder.webpush_private_key}
-        WEB_PUSH_EMAIL=${config.sops.placeholder.webpush_email}
-      '';
-
-      # Rootless podman reads --env-file as the svc user.
-      owner = name;
-      restartUnits = singleton containerUnit;
+    webpush_private_key = {
+      key = "splitpro/webpush_private_key";
+      restartUnits = singleton unit;
     };
   };
 
   mkTraefikServices.splitpro = {
-    port = config.mkContainerServices.splitpro.port;
+    host = cfg.host;
+    port = cfg.port;
     public = true;
     chain = singleton "chain-no-auth";
   };
 
   mkObservabilityServices.splitpro = {
-    units = singleton containerUnit;
-    probes.public.url = config.mkTraefikServices.splitpro.fullHostname;
+    units = singleton unit;
+    probes.public.url = route.fullHostname;
   };
 
   mkObservability.inactiveAlertUnits = config.mkObservabilityServices.splitpro.units;
-
-  virtualisation.oci-containers.containers.splitpro = {
-    image = "ossapps/splitpro:v2.1.5";
-    volumes = singleton "/var/lib/splitpro/uploads:/app/uploads";
-    environment = {
-      HOSTNAME = "0.0.0.0";
-      DEFAULT_HOMEPAGE = "/balances";
-      NEXTAUTH_URL = config.mkTraefikServices.splitpro.fullHostname;
-      ENABLE_SENDING_INVITES = "false";
-      CURRENCY_RATE_PROVIDER = "nbp";
-      AUTHENTIK_ISSUER = oidc.issuerUrl;
-    };
-    environmentFiles = singleton config.sops.templates."splitpro.env".path;
-  };
 }

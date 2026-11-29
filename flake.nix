@@ -136,6 +136,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    split-pro = {
+      # TODO: back to a release tag once the next release includes oss-apps/split-pro#826
+      # (flake module without meta.doc, pg_read_all_settings grant).
+      url = "github:oss-apps/split-pro/1a27b48e3cc95ffad5d329186f7142cb1f09e97d";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     lazyvim.url = "github:pfassina/lazyvim-nix";
 
     inventor.url = "github:krokosik/Autodesk-Inventor-for-Nix/v0.4.1";

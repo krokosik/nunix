@@ -792,11 +792,11 @@
     "my-secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1795604726,
-        "narHash": "sha256-ZSJlB/r5oEy0FiAqdIq26od3BKKiUiEjpxiM9kqGdvc=",
+        "lastModified": 1795955332,
+        "narHash": "sha256-h1fR3Zxxnqy3crDWIYheSD/NNt7ZSnZSYNs9Anzsu8s=",
         "ref": "refs/heads/main",
-        "rev": "22c60e4c8a12c68306109d861505f862bf7187db",
-        "revCount": 76,
+        "rev": "80aa6be3a422a375866399205ea3d2b1b06d0419",
+        "revCount": 77,
         "type": "git",
         "url": "ssh://git@github-secrets/krokosik/nunix-secrets.git"
       },
@@ -1367,6 +1367,7 @@
         "rea-flake": "rea-flake",
         "schematic-figure": "schematic-figure",
         "sops-nix": "sops-nix",
+        "split-pro": "split-pro",
         "stylix": "stylix",
         "tutor-skills": "tutor-skills",
         "voxtype": "voxtype",
@@ -1407,6 +1408,27 @@
       "original": {
         "owner": "Mic92",
         "repo": "sops-nix",
+        "type": "github"
+      }
+    },
+    "split-pro": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795955431,
+        "narHash": "sha256-PaPiOtVQAUrb/QMltEPVrBzynjZNGeK8kqKVmLMCmC0=",
+        "owner": "oss-apps",
+        "repo": "split-pro",
+        "rev": "1a27b48e3cc95ffad5d329186f7142cb1f09e97d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oss-apps",
+        "repo": "split-pro",
+        "rev": "1a27b48e3cc95ffad5d329186f7142cb1f09e97d",
         "type": "github"
       }
     },
