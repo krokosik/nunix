@@ -128,17 +128,6 @@ let
 
     "interactiveWindow.executeWithShiftEnter" = true;
 
-    "workbench.keybindings" = [
-      {
-        key = "alt+left";
-        command = "workbench.action.navigatePreviousInEditLocations";
-      }
-      {
-        key = "alt+right";
-        command = "workbench.action.navigateForwardInEditLocations";
-      }
-    ];
-
     "remote.SSH.connectTimeout" = 1800;
     "remote.SSH.enableX11Forwarding" = false;
     "remote.SSH.useExecServer" = false;
@@ -172,6 +161,19 @@ let
     "dependi.extras.silenceUpdateMessages" = true;
   };
 
+  cursorHistoryKeybindings = [
+    {
+      key = "alt+left";
+      command = "workbench.action.navigateBack";
+      when = "editorTextFocus";
+    }
+    {
+      key = "alt+right";
+      command = "workbench.action.navigateForward";
+      when = "editorTextFocus";
+    }
+  ];
+
   pythonExtensions = with vscode-extensions; [
     charliermarsh.ruff
     astral-sh.ty
@@ -202,11 +204,13 @@ let
   profiles = {
     default = {
       extensions = commonExtensions;
+      keybindings = cursorHistoryKeybindings;
       userSettings = baseSettings;
     };
 
     Arduino = {
       extensions = commonExtensions;
+      keybindings = cursorHistoryKeybindings;
       userSettings = baseSettings // {
         "arduino.additionalUrls" =
           singleton "https://arduino.esp8266.com/stable/package_esp8266com_index.json";
@@ -222,6 +226,7 @@ let
           llvm-vs-code-extensions.vscode-clangd
           ms-vscode.cmake-tools
         ]);
+      keybindings = cursorHistoryKeybindings;
       userSettings = baseSettings // {
         "C_Cpp.intelliSenseEngine" = "disabled";
         "cmake.pinnedCommands" = [
@@ -233,6 +238,7 @@ let
 
     Python = {
       extensions = commonExtensions ++ pythonExtensions;
+      keybindings = cursorHistoryKeybindings;
       userSettings = baseSettings // {
         "jupyter.runStartupCommands" = [
           "%load_ext autoreload"
@@ -250,11 +256,13 @@ let
 
     Rust = {
       extensions = commonExtensions ++ rustExtensions;
+      keybindings = cursorHistoryKeybindings;
       userSettings = baseSettings;
     };
 
     "Rust Embedded" = {
       extensions = commonExtensions ++ rustExtensions;
+      keybindings = cursorHistoryKeybindings;
       userSettings = baseSettings;
     };
 
@@ -268,6 +276,7 @@ let
           orta.vscode-jest
           (withoutDependiWelcome fill-labs.dependi)
         ]);
+      keybindings = cursorHistoryKeybindings;
       userSettings = baseSettings // {
         "[css]" = {
           "editor.defaultFormatter" = "esbenp.prettier-vscode";
@@ -303,6 +312,7 @@ let
 
     Latex = {
       extensions = commonExtensions ++ latexExtensions;
+      keybindings = cursorHistoryKeybindings;
       userSettings = baseSettings // {
         "texpresso.syncTeXForwardOnSelection" = true;
         "todo-tree.general.tags" = [
