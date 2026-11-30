@@ -5,6 +5,12 @@
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
+    # TEMPORARY: Zotero only. Its Firefox ESR 140 base fails to compile on
+    # nixos-26.05 as of 2026-11-29 (certverifier errors against newer NSS,
+    # NixOS/nixpkgs#595119), so Hydra has no binary. This rev still has both
+    # cached. Drop the input once `zotero` on nixpkgs is substitutable again.
+    nixpkgs-zotero.url = "github:NixOS/nixpkgs/5b31ff946309736077f0c4ee23bb85d0a0a1c181";
+
     nix-vscode-extensions = {
       url = "github:nix-community/nix-vscode-extensions";
       inputs.nixpkgs.follows = "nixpkgs";

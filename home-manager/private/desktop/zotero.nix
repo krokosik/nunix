@@ -30,7 +30,8 @@ in
   # `zotero-cli plugin` prints where the bundled .xpi is. Zotero has no way to
   # install a plugin from outside, so that last step stays manual.
   home.packages = with pkgs; [
-    zotero
+    # TEMPORARY: see the nixpkgs-zotero input in flake.nix.
+    inputs.nixpkgs-zotero.legacyPackages.${pkgs.stdenv.hostPlatform.system}.zotero
     (zoteroMcp.overridePythonAttrs (old: {
       dependencies =
         (old.dependencies or [ ])
