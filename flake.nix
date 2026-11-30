@@ -11,6 +11,12 @@
     # cached. Drop the input once `zotero` on nixpkgs is substitutable again.
     nixpkgs-zotero.url = "github:NixOS/nixpkgs/5b31ff946309736077f0c4ee23bb85d0a0a1c181";
 
+    # TEMPORARY: Obsidian only. 1.15.1 crashes with Electron 45.4.1, which
+    # nixos-unstable switched to on 2026-11-29. This is the unstable rev from
+    # before that bump (Electron 45.3.4, cached). Drop the input once
+    # `pkgs.unstable.obsidian` opens vaults again.
+    nixpkgs-obsidian.url = "github:NixOS/nixpkgs/2786a2a72088ecf32aea5b3ec52099e6a7cff78f";
+
     nix-vscode-extensions = {
       url = "github:nix-community/nix-vscode-extensions";
       inputs.nixpkgs.follows = "nixpkgs";

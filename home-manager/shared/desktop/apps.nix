@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ inputs, pkgs, ... }:
 {
   home.packages = with pkgs; [
     brave
@@ -14,7 +14,12 @@
 
   programs.obsidian = {
     enable = true;
-    package = pkgs.unstable.obsidian;
+    # TEMPORARY: see the nixpkgs-obsidian input in flake.nix.
+    package =
+      (import inputs.nixpkgs-obsidian {
+        inherit (pkgs.stdenv.hostPlatform) system;
+        inherit (pkgs) config;
+      }).obsidian;
     cli.enable = true;
   };
 }
