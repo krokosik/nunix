@@ -13,6 +13,7 @@ below were investigated on **horus**, last reviewed **2026-10-16**.
 | NVIDIA / `~/.nv` | implemented, not deployed | System profile and patched GSR tested; recording/performance check after switch |
 | OCI CLI / `~/.oci` | implemented, not deployed | Wrapper tested; existing credentials need a separate migration plan |
 | Parsec / `~/.parsec`, `~/.parsec-persistent` | Flatpak installed | Test GUI/login/streaming; next switch removes native launcher |
+| Hindsight client / `~/.hindsight` | implemented, not deployed | After switch: run an agent session, confirm no `~/.hindsight` recurrence |
 
 Statuses: `investigating`, `approved`, `applied`, `verified`, `blocked`, `exception`.
 Verification is limited to the version and launch route actually tested.
@@ -207,6 +208,25 @@ Verification is limited to the version and launch route actually tested.
   Login/streaming still needs testing. Do not grant host/home access,
   which defeats this persistence mechanism. Verified manifest and Flatpak persist
   documentation through Context7 `/flatpak/flatpak-docs` on 2026-10-16.
+
+## HINDSIGHT CLIENT — `~/.hindsight`
+
+- **Found (lindbladian, 2026-11-30):** `@vectorize-io/hindsight-coding-agents`
+  0.9.0 created `coding-agent.json` (the sops-rendered config, first placed there
+  on purpose) and `coding-agents-logs/{plugin.log,diag.jsonl}` on its first hook run.
+- **Code read:** every runtime path has an env override: `HINDSIGHT_CONFIG`,
+  `HINDSIGHT_LOG_FILE`, `HINDSIGHT_DIAG_FILE`, `HINDSIGHT_USAGE_FILE`. The other
+  `~/.hindsight` paths are the npx installer's own and the auto-update staging dir
+  (`coding-agents/`), which is never created: auto-update is off and the runtime
+  is a store path. The log writer creates parent dirs with mode 0700.
+- **Implemented:** `home-manager/private/desktop/hindsight.nix` renders the
+  config to `$XDG_CONFIG_HOME/hindsight/` and points logs at
+  `$XDG_STATE_HOME/hindsight/`. The variables are set on every generated hook
+  command and MCP entry, not only in `home.sessionVariables` (kept for the
+  opencode plugin): without a config the client defaults to Hindsight Cloud.
+- **Test:** pending. After switching, delete the old `~/.hindsight`, run one
+  Claude Code and one Codex session, and confirm it does not reappear.
+- **Rollback:** revert the module; the client falls back to `~/.hindsight`.
 
 ## LOGGING CONVENTIONS
 
