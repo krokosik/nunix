@@ -89,6 +89,12 @@ skill for the full migration runbook and postgres patterns.
   `environment.pathsToLink` setting.
 - `ai/skills/` is only for personal skills written and maintained in this
   repo. Never copy a third-party skill into it.
+- `home-manager/agent-hooks.nix` defines `nunix.agentHooks.<name>.<Event>`,
+  the one place for lifecycle hooks. It renders Claude Code `settings.hooks`
+  and Codex `[hooks]` in `config.toml`, computing the `hooks.state` trust
+  hashes Codex requires. Never let a tool's installer write hooks (e.g.
+  `rtk init --codex`, `npx … install`): declare what it would write instead.
+  opencode has no command hooks; integrations use `programs.opencode.settings.plugin`.
 
 ## Commands
 

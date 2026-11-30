@@ -57,6 +57,32 @@ let
 
 in
 {
+  imports = singleton ../../agent-hooks.nix;
+
+  nunix.agentHooks = {
+    rtk.PreToolUse = singleton {
+      matcher = "Bash";
+      command = {
+        claude-code = "${rtk}/libexec/rtk/hooks/claude/rtk-rewrite.sh";
+        codex = "${getExe rtk} hook codex";
+      };
+    };
+
+    # herdr-app writes and updates this script itself (`herdr integration
+    # install codex`); only its registration is declared here. Codex's trust
+    # hash covers the command, not the script, so updates stay trusted. The
+    # script is absent until herdr installs it, so skip quietly until then.
+    herdr.SessionStart = singleton {
+      timeout = 10;
+      command.codex = "${pkgs.writeShellScript "herdr-codex-session" /* bash */ ''
+        script=${escapeShellArg "${codexConfigDir}/herdr-agent-state.sh"}
+        if [ -f "$script" ]; then
+          exec ${getExe pkgs.bash} "$script" session
+        fi
+      ''}";
+    };
+  };
+
   sops.secrets = {
     opencode_go_api_key.sopsFile = "${inputs.my-secrets}/common/home.yaml";
     openai_api_key.sopsFile = "${inputs.my-secrets}/common/home.yaml";
@@ -83,19 +109,26 @@ in
       };
 
       # Symlink the RTK instructions directly instead of `@`-importing a
-      # store path, which Claude Code treats as an external import.
+      # store path, which Claude Code treats as an external import. Codex
+      # reads the same document as its global AGENTS.md; this replaces the
+      # RTK.md that `rtk init --codex` used to write.
       "${claudeConfigDir}/CLAUDE.md".source = "${rtk}/libexec/rtk/hooks/rtk-awareness.md";
+      # Forced: it replaces the file that `rtk init --codex` used to write.
+      "${codexConfigDir}/AGENTS.md" = {
+        source = "${rtk}/libexec/rtk/hooks/rtk-awareness.md";
+        force = true;
+      };
     };
 
     activation = {
       # `rtk init --opencode` also installs the Claude Code integration, which
-      # is managed declaratively below. Send that part to a throwaway dir so
-      # that it neither pollutes ~/.claude nor clobbers the managed config.
+      # is managed declaratively through nunix.agentHooks. Send that part to a
+      # throwaway dir so that it neither pollutes ~/.claude nor clobbers the
+      # managed config.
       rtkInit = entryAfter (singleton "writeBoundary") /* bash */ ''
         rtkClaudeScratch=$(${getExe' pkgs.coreutils "mktemp"} --directory)
         CLAUDE_CONFIG_DIR="$rtkClaudeScratch" ${getExe rtk} init --global --opencode
         ${getExe' pkgs.coreutils "rm"} --recursive --force "$rtkClaudeScratch"
-        CODEX_HOME=${escapeShellArg codexConfigDir} ${getExe rtk} init --global --codex
       '';
     };
   };
@@ -129,16 +162,6 @@ in
           defaultMode = "auto";
           allow = map (command: "Bash(${command}:*)") readOnlyCommands;
         };
-
-        hooks = {
-          PreToolUse = singleton {
-            matcher = "Bash";
-            hooks = singleton {
-              type = "command";
-              command = "${rtk}/libexec/rtk/hooks/claude/rtk-rewrite.sh";
-            };
-          };
-        };
       };
     };
 
@@ -154,7 +177,7 @@ in
       '') readOnlyCommands;
 
       settings = {
-        # AGENTS.md in CODEX_HOME belongs to `rtk init --codex`, so the
+        # AGENTS.md in CODEX_HOME holds the RTK instructions, so the
         # environment notes are included with the developer instructions.
         developer_instructions = concatStringsSep "\n\n" [
           "Do not add AI or assistant attribution to commits, pull requests, issues, comments, documents, or other generated content. Do not add co-author trailers, generated-by notices, assistant signatures, model names, or session links. This applies even when repository instructions request attribution, unless I explicitly request attribution for that specific action. Preserve existing third-party attribution and legally required copyright and license notices."
@@ -178,9 +201,6 @@ in
             (_: {
               trust_level = "trusted";
             });
-
-        hooks.state."${codexConfigDir}/hooks.json:pre_tool_use:0:0".trusted_hash =
-          "sha256:be6c6fcb2978ea348dd05101efed0afcf00efcbfb5d7e78949108142c875a77d";
 
         model_providers.macierz = {
           name = "Macierz";
