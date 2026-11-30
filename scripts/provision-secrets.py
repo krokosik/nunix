@@ -20,6 +20,7 @@ the commit, finish by hand with `git push` in the secrets repo and
 """
 
 import argparse
+import getpass
 import json
 import os
 import re
@@ -139,7 +140,11 @@ def require_file(file: str) -> None:
 
 
 def inventory() -> dict:
-    apply = "n: { inherit (n.grpcStore) host trustedHosts; domain = n.tailnetDomain; tailscale = n.hosts.${n.grpcStore.host}.tailscale; }"
+    apply = (
+        "n: { inherit (n.grpcStore) host trustedHosts; domain = n.tailnetDomain;"
+        " tailscale = n.hosts.${n.grpcStore.host}.tailscale;"
+        " hindsight = { inherit (n.hindsight) host databaseHost; }; }"
+    )
     attr = f".#nixosConfigurations.{socket.gethostname()}.config.nunix"
     return json.loads(run("nix", "eval", "--json", attr, "--apply", apply, cwd=NUNIX))
 
@@ -269,6 +274,32 @@ def grpc_cert(host: str) -> None:
     publish(f"Add nix-grpc-store credentials for {host}", [file, public])
 
 
+def hindsight() -> None:
+    nunix = inventory()["hindsight"]
+    # The API host holds every server secret; the database host only the role
+    # password; every desktop decrypts the client key from common/home.yaml.
+    api_file, db_file, home_file = f"{nunix['host']}/secrets.yaml", f"{nunix['databaseHost']}/secrets.yaml", "common/home.yaml"
+    for file in (api_file, db_file, home_file):
+        require_file(file)
+    for file in (api_file, db_file):
+        if lookup(decrypt(file), "hindsight") is not None:
+            raise Abort(f"hindsight secrets already exist in {file}; refusing to overwrite")
+    if lookup(decrypt(home_file), "hindsight_api_key") is not None:
+        raise Abort(f"hindsight_api_key already exists in {home_file}; refusing to overwrite")
+
+    token = getpass.getpass("Token printed by `claude setup-token` (input hidden): ").strip()
+    if not token:
+        raise Abort("no token given")
+    db_password, api_key = secrets.token_hex(32), secrets.token_hex(32)
+
+    store(db_file, db_password, "hindsight", "db_password")
+    store(api_file, db_password, "hindsight", "db_password")
+    store(api_file, api_key, "hindsight", "api_key")
+    store(api_file, token, "hindsight", "claude_token")
+    store(home_file, api_key, "hindsight_api_key")
+    publish("Add hindsight secrets", sorted({api_file, db_file, home_file}))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -278,6 +309,7 @@ def main() -> None:
     commands.add_parser("grpc-init", help="create the nix-grpc-store CA, daemon and read-only credentials")
     cert_parser = commands.add_parser("grpc-cert", help="issue a trusted host's nix-grpc-store credentials")
     cert_parser.add_argument("host")
+    commands.add_parser("hindsight", help="generate the Hindsight database password and API key, and store a Claude token")
     args = parser.parse_args()
 
     try:
@@ -285,10 +317,12 @@ def main() -> None:
             if hasattr(args, name) and not NAME.fullmatch(getattr(args, name)):
                 raise Abort("names must be non-empty and contain only letters, numbers, hyphens and underscores")
         # Only certificate issuance needs openssl
-        tools = () if args.command == "oidc" else ("openssl",)
+        tools = ("openssl",) if args.command.startswith("grpc") else ()
         ensure_ready(*tools)
         if args.command == "oidc":
             oidc(args.app, args.host)
+        elif args.command == "hindsight":
+            hindsight()
         elif args.command == "grpc-init":
             grpc_init()
         else:

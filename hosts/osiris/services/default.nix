@@ -8,6 +8,7 @@
     ./convertx.nix
     ./crowdsec.nix
     ./garage.nix
+    ./hindsight.nix
     ./homepage.nix
     ./immich.nix
     ./ip2location.nix

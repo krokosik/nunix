@@ -808,11 +808,11 @@
     "my-secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1795955332,
-        "narHash": "sha256-h1fR3Zxxnqy3crDWIYheSD/NNt7ZSnZSYNs9Anzsu8s=",
+        "lastModified": 1796043552,
+        "narHash": "sha256-zWPeTMZroVne+TET7AGOwHwZC4iAWeV/EwGEixUlJBI=",
         "ref": "refs/heads/main",
-        "rev": "80aa6be3a422a375866399205ea3d2b1b06d0419",
-        "revCount": 77,
+        "rev": "bb477148e09d7a539017107116d783ab1933fb6b",
+        "revCount": 79,
         "type": "git",
         "url": "ssh://git@github-secrets/krokosik/nunix-secrets.git"
       },

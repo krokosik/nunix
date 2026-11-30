@@ -14,6 +14,7 @@ in
     ./build-host.nix
     ./nix-grpc-daemon.nix
     ./dsearch.nix
+    ./hindsight.nix
     ./disko-config.nix
     inputs.nixos-hardware.nixosModules.common-cpu-intel-cpu-only
     inputs.nixos-hardware.nixosModules.common-gpu-nvidia-nonprime
