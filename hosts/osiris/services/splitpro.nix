@@ -42,6 +42,11 @@ in
     };
   };
 
+  # Next.js shuts down gracefully on SIGTERM, then exits with 143 on purpose
+  # (next/dist/server/lib/start-server.js), which systemd counts as a failed
+  # stop. TODO: move into the upstream module (nix/module.nix).
+  systemd.services.split-pro.serviceConfig.SuccessExitStatus = 143;
+
   mkAuthentik.oidcApps.splitpro = {
     displayName = "SplitPro";
     displayGroup = "Finance";
