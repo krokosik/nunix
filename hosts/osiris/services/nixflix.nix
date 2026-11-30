@@ -16,6 +16,10 @@ let
   ipExe = getExe' pkgs.iproute2 "ip";
   natpmpcExe = getExe pkgs.libnatpmp;
   oidc = config.mkAuthentik.oidcApps.jellyfin;
+  afterJellyfin = {
+    after = singleton config.systemd.services.jellyfin.name;
+    wants = singleton config.systemd.services.jellyfin.name;
+  };
 in
 {
   sops.secrets = {
@@ -376,6 +380,13 @@ in
       jellyfin.unitConfig.RequiresMountsFor = singleton config.nixflix.mediaDir;
       qbittorrent.unitConfig.RequiresMountsFor = singleton config.nixflix.mediaDir;
       maintainerr.unitConfig.RequiresMountsFor = singleton config.nixflix.mediaDir;
+
+      # nixflix's Jellyfin config oneshots are not ordered after Jellyfin. When
+      # a switch restarts it (migrations answer 503 for a while), they race it
+      # and fail. jellyfin.service only counts as started once its
+      # wait-for-api ExecStartPost passes, so ordering after it is enough.
+      maintainerr-settings = afterJellyfin;
+      seerr-jellyfin = afterJellyfin;
 
       # vpn-confinement's wg-down deletes the namespace on a failed start but
       # cannot remove nonempty NAT chains. Clear those orphaned chains before
