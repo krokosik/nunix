@@ -912,6 +912,7 @@
       },
       "original": {
         "owner": "Mic92",
+        "ref": "v1.0.0",
         "repo": "nix-grpc-store",
         "type": "github"
       }

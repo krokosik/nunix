@@ -51,7 +51,7 @@
 
     # Its modules build their packages from our pkgs, so its own inputs are not needed
     nix-grpc-store = {
-      url = "github:Mic92/nix-grpc-store";
+      url = "github:Mic92/nix-grpc-store/v1.0.0";
       flake = false;
     };
 
