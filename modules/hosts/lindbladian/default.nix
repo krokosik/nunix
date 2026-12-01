@@ -6,5 +6,13 @@
       config.flake.modules.nixos.bare-metal
     ];
   };
+  nunix.hosts.lindbladian = {
+    user = "wkrokosz";
+    tailscale = {
+      ipv4 = "100.72.103.81";
+      ipv6 = "fd7a:115c:a1e0::792c:6752";
+    };
+    userKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICKQ6w8k1Jk8JMK+QZXYgu57e+OChXEoHFiPt7T8PEcE wkrokosz@lindbladian";
+  };
   flake.nixosConfigurations = config.flake.lib.mkNixos "x86_64-linux" "lindbladian";
 }

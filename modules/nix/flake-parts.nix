@@ -11,6 +11,7 @@
   flake.lib.mkNixos = system: name: {
     ${name} = inputs.nixpkgs.lib.nixosSystem {
       modules = [
+        config.flake.modules.nixos.fleet
         config.flake.modules.nixos.${name}
         {
           nixpkgs.hostPlatform = system;

@@ -1,6 +1,7 @@
 {
   inputs,
   nixosConfigurations,
+  hosts,
 }:
 let
   inherit (inputs.nixpkgs.lib.attrsets) genAttrs;
@@ -45,7 +46,7 @@ let
       {
         # Resolved through the generated ssh_config and pinned known_hosts
         hostname = config.networking.hostName;
-        sshUser = config.nunix.self.user;
+        sshUser = hosts.${host}.user;
         profiles.system = {
           user = "root";
           path = targetPkgs.deploy-rs.lib.activate.nixos system;

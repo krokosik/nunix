@@ -6,5 +6,12 @@
       config.flake.modules.nixos.bare-metal
     ];
   };
+  nunix.hosts.isis = {
+    tailscale = {
+      ipv4 = "100.91.232.49";
+      ipv6 = "fd7a:115c:a1e0::fd2c:e832";
+    };
+    userKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPt1+HyL2KLfuEfNmOsSciwfIWmJMrEUAgpHbwg6iyIF krokosik@isis";
+  };
   flake.nixosConfigurations = config.flake.lib.mkNixos "x86_64-linux" "isis";
 }

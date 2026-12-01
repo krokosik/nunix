@@ -23,20 +23,5 @@ in
         in the host's encrypted secrets.yaml.
       '';
     };
-    systemEmail = mkOption {
-      type = str;
-      default = "krokosik@pm.me";
-      description = "Destination address for system email reports (e.g. root mail)";
-    };
-    publicDomain = mkOption {
-      type = str;
-      default = "krokosik.com";
-      description = "Public domain name for the system, used for email and other services";
-    };
-    privateDomain = mkOption {
-      type = str;
-      default = "ts.${config.publicDomain}";
-      description = "Internal domain name, automatically derived from publicDomain";
-    };
   };
 }
