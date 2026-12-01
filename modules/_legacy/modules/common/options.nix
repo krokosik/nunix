@@ -20,11 +20,6 @@ in
       default = false;
       description = "Whether the system is running in a virtual environment";
     };
-    latestZFSKernel = mkOption {
-      type = bool;
-      default = false;
-      description = "Use latest available ZFS compatible kernel";
-    };
     extraUsers = mkOption {
       type = listOf (strMatching "^[a-z_][a-z0-9_-]*$");
       default = [ ];

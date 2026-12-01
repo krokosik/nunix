@@ -8,12 +8,11 @@
 let
   inherit (lib.attrsets) attrValues filterAttrs;
   inherit (lib.lists) last singleton sort;
-  inherit (lib.modules) mkIf;
   inherit (lib.strings) match versionOlder;
   inherit (lib) tryEval;
-  # Use unstable packages when latestZFSKernel is enabled for better kernel support
-  zfsPkgs = if config.latestZFSKernel then pkgs.unstable else pkgs;
-  zfsPackage = if config.latestZFSKernel then zfsPkgs.zfs_unstable else pkgs.zfs;
+  # Use unstable packages for better kernel support
+  zfsPkgs = pkgs.unstable;
+  zfsPackage = zfsPkgs.zfs_unstable;
 
   # Find latest available NixOS kernel compatible with ZFS
   zfsCompatibleKernelPackages = filterAttrs (
@@ -31,13 +30,12 @@ in
 {
   boot = {
     # Note that this might jump back and forth as kernels are added or removed.
-    kernelPackages = mkIf config.latestZFSKernel latestKernelPackage;
+    kernelPackages = latestKernelPackage;
 
     supportedFilesystems = singleton "zfs";
 
     zfs = {
-      # Use zfs_unstable when latestZFSKernel is enabled
-      package = mkIf config.latestZFSKernel zfsPackage;
+      package = zfsPackage;
 
       requestEncryptionCredentials = true;
       forceImportRoot = false;

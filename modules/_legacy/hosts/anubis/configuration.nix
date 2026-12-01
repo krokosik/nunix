@@ -11,7 +11,6 @@
   hardware.facter.reportPath = ./facter.json;
 
   isVirtual = true; # Define if a VPS/VM or container
-  latestZFSKernel = true; # Set to use latest available ZFS compatible kernel
 
   role = "server"; # Set role of the machine (desktop/server)
 
