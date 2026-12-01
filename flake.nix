@@ -11,6 +11,9 @@
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
 
+    # Recursively imports every module file in a directory tree
+    import-tree.url = "github:vic/import-tree";
+
     # TEMPORARY: Zotero only. Its Firefox ESR 140 base fails to compile on
     # nixos-26.05 as of 2026-11-29 (certverifier errors against newer NSS,
     # NixOS/nixpkgs#595119), so Hydra has no binary. This rev still has both
