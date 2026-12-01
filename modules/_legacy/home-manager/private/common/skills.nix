@@ -8,7 +8,7 @@ let
   inherit (lib.attrsets) genAttrs;
   inherit (lib.lists) singleton;
   inherit (lib.modules) mkMerge;
-  packageSkills = pkgs.callPackage ../../../ai/package-skills.nix {
+  packageSkills = pkgs.callPackage ../../../../../ai/package-skills.nix {
     # The hook is not available in our stable nixpkgs pin yet.
     inherit (inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system})
       installAgentSkills
@@ -17,7 +17,7 @@ let
   collections = [
     {
       pname = "nunix";
-      src = ../../../ai/skills;
+      src = ../../../../../ai/skills;
       names = singleton "deslopify";
     }
     {

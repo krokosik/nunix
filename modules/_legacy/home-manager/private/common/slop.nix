@@ -23,7 +23,7 @@ let
   agentPackages = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
   inherit (agentPackages) rtk;
   # Shared NixOS environment notes (fish, run0, comma, nix-ld, ...).
-  environmentContext = ../../../ai/context/nixos-environment.md;
+  environmentContext = ../../../../../ai/context/nixos-environment.md;
   # Read-only commands every harness may run without asking. Each also gets an
   # `rtk`-prefixed variant, since RTK rewrites shell commands that way.
   readOnlyCommands =

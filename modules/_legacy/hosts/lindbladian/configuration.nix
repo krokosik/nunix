@@ -66,7 +66,7 @@ in
     };
   };
 
-  stylix.image = mkForce ../../wallpapers/wallpaper_thz.jpg;
+  stylix.image = mkForce ../../../../wallpapers/wallpaper_thz.jpg;
 
   home-manager.users.${config.nunix.self.user} = {
     imports = [

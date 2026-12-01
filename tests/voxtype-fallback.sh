@@ -28,7 +28,7 @@ chmod +x "$workspace/curl" "$workspace/local-cli"
 for TEST_CASE in success split empty bad_segment malformed invalid offline timeout; do
   export TEST_CASE
   rm --force "$workspace/local-args" "$workspace/result.json"
-  bash hosts/isis/voxtype-fallback.sh \
+  bash modules/_legacy/hosts/isis/voxtype-fallback.sh \
     --model '/model with spaces.bin' --file "$workspace/audio file.wav" \
     --output-json --output-file "$workspace/result" --threads 4 --no-prints
   case "$TEST_CASE" in
@@ -51,7 +51,7 @@ for TEST_CASE in success split empty bad_segment malformed invalid offline timeo
   printf 'Passed: %s\n' "$TEST_CASE"
 done
 export TEST_CASE=offline TEST_LOCAL_STATUS=42
-if bash hosts/isis/voxtype-fallback.sh --file audio --output-file result; then
+if bash modules/_legacy/hosts/isis/voxtype-fallback.sh --file audio --output-file result; then
   echo 'Local failure was not propagated' >&2
   exit 1
 else

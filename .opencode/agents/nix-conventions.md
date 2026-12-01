@@ -71,7 +71,7 @@ rules get edited.
 7. Report per rule: scanner hit count before/after, documented exceptions with
    reasons, changed-file count, and gate outputs. List changed files with
    `git diff --name-only` and flag that pre-existing user WIP (e.g.
-   `home-manager/private/common/slop.nix`) may be mixed into the set.
+   `modules/_legacy/home-manager/private/common/slop.nix`) may be mixed into the set.
 
 ## BOUNDARIES
 

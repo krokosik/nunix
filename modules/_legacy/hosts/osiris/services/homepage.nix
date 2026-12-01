@@ -22,7 +22,7 @@ in
         { runCommand }:
         runCommand "homelab-homepage" { } /* bash */ ''
           mkdir --parents "$out"
-          cp ${../../../docs/oauth-pages}/*.html ${../../../docs/oauth-pages}/style.css "$out/"
+          cp ${../../../../../docs/oauth-pages}/*.html ${../../../../../docs/oauth-pages}/style.css "$out/"
         ''
       ) { };
     };

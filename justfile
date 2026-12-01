@@ -129,13 +129,13 @@ delete-broken-derivations depth="1":
 new-host name:
     @echo "🚀 Creating new host: {{name}}"
     # Initialize the folder using your local template
-    nix flake new ./hosts/{{name}} -t .#host
+    nix flake new ./modules/_legacy/hosts/{{name}} -t .#host
     # Replace the placeholder in the template with the actual hostname
-    sed -i "s/new-host/{{name}}/g" ./hosts/{{name}}/default.nix
+    sed -i "s/new-host/{{name}}/g" ./modules/_legacy/hosts/{{name}}/default.nix
     # Stage the files so the flake can find them immediately
-    git add ./hosts/{{name}}
+    git add ./modules/_legacy/hosts/{{name}}
     @echo "✅ Done!"
 
 [group("nixos deploy")]
 deploy-new host:
-    nix run github:nix-community/nixos-anywhere -- --generate-hardware-config nixos-facter ./hosts/{{host}}/facter.json --flake .#{{host}} --target-host {{host}} --extra-files /tmp/nixos-anywhere-extra
+    nix run github:nix-community/nixos-anywhere -- --generate-hardware-config nixos-facter ./modules/_legacy/hosts/{{host}}/facter.json --flake .#{{host}} --target-host {{host}} --extra-files /tmp/nixos-anywhere-extra

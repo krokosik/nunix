@@ -1,9 +1,9 @@
 # AGENTS.md
 
 NixOS flake managing several hosts. Entry point is `flake.nix`; per-host
-configs live in `hosts/<name>/`; shared modules under `modules/common`,
-`modules/server`, `modules/desktop`; Home Manager wired via
-`home-manager/`. See `README.md` for install procedures.
+configs live in `modules/_legacy/hosts/<name>/`; shared modules under `modules/_legacy/modules/common`,
+`modules/_legacy/modules/server`, `modules/_legacy/modules/desktop`; Home Manager wired via
+`modules/_legacy/home-manager/`. See `README.md` for install procedures.
 
 ## Working here
 
@@ -14,12 +14,12 @@ The user is new to NixOS but an experienced sysadmin (Proxmox VMs, Docker).
   `anubis` via aarch64 emulation. Run full builds there; builds do not authorize
   deployment. Its `nunix-build-all.timer` fetches `main` into a separate checkout
   and tries to build every host daily at 04:00 local time, keeping successful outputs.
-  It also runs `nix-grpc-daemon` with mTLS (`hosts/lindbladian/nix-grpc-daemon.nix`).
+  It also runs `nix-grpc-daemon` with mTLS (`modules/_legacy/hosts/lindbladian/nix-grpc-daemon.nix`).
   Desktops listed in `nunix.grpcStore.trustedHosts` send their builds to it
-  when they can (`modules/desktop/nix-grpc-store.nix`). They still build
+  when they can (`modules/_legacy/modules/desktop/nix-grpc-store.nix`). They still build
   `preferLocalBuild` derivations locally, and they build everything locally
   while the daemon is unreachable. Servers only download store paths from it,
-  using one shared read-only certificate (`modules/server/nix-grpc-store.nix`).
+  using one shared read-only certificate (`modules/_legacy/modules/server/nix-grpc-store.nix`).
   The public certificates are stored in `nunix-secrets/nix-grpc-store/`. Issue
   them with `just grpc-store-init` and `just grpc-store-cert <host>`.
 - Ask for confirmation before non-trivial system config changes.
@@ -78,18 +78,18 @@ skill for the full migration runbook and postgres patterns.
 
 - Skills hosted on GitHub are added as non-flake inputs (`flake = false`)
   in `flake.nix`, under `# AGENT SKILLS`. Select collection folders in
-  `home-manager/private/common/skills.nix`; `ai/package-skills.nix` packages
+  `modules/_legacy/home-manager/private/common/skills.nix`; `ai/package-skills.nix` packages
   them with `installAgentSkills` from the existing unstable input (the stable
   pin lacks the hook). Automatic discovery is disabled to preserve selection.
   Update a collection with `nix flake update <input>`.
-- `home-manager/agent-skills.nix` links `nunix.agentSkills.sources` into each
+- `modules/_legacy/home-manager/agent-skills.nix` links `nunix.agentSkills.sources` into each
   enabled agent's skill directory. Application modules register whole skill
   directories in this shared option; do not add per-agent links or inspect
   package outputs during evaluation. Direct store links need no
   `environment.pathsToLink` setting.
 - `ai/skills/` is only for personal skills written and maintained in this
   repo. Never copy a third-party skill into it.
-- `home-manager/agent-hooks.nix` defines `nunix.agentHooks.<name>.<Event>`,
+- `modules/_legacy/home-manager/agent-hooks.nix` defines `nunix.agentHooks.<name>.<Event>`,
   the one place for lifecycle hooks. It renders Claude Code `settings.hooks`
   and Codex `[hooks]` in `config.toml`, computing the `hooks.state` trust
   hashes Codex requires. Never let a tool's installer write hooks (e.g.
@@ -124,7 +124,7 @@ Bootstrap a new host (template `.#host` is **referenced but not yet defined**
 in `flake.nix` outputs — this is broken until a template is added):
 
 ```
-just new-host <name>    # nix flake new ./hosts/<name> -t .#host
+just new-host <name>    # nix flake new ./modules/_legacy/hosts/<name> -t .#host
 just deploy-new <host>  # nixos-anywhere + nixos-facter hardware config
 ```
 
@@ -147,13 +147,13 @@ keys in `nunix-secrets`, set `networking.hostId`
 Searching nixos options, also useful for checking if a package is natively supported:
 `nh search options <option>` (e.g. `nh search options networking.firewall`).
 
-## Custom options (`modules/common/options.nix`)
+## Custom options (`modules/_legacy/modules/common/options.nix`)
 
-Other modules read these options. Set them per-host in `hosts/<name>/configuration.nix`:
+Other modules read these options. Set them per-host in `modules/_legacy/hosts/<name>/configuration.nix`:
 - `isVirtual` (bool, default false) — VPS/VM/container.
 - `latestZFSKernel` (bool, default false) — pulls `zfs_unstable` + latest
-  compatible kernel (see `modules/zfs.nix`).
-- `nunix.hosts.<name>` (in `modules/common/hosts.nix`) — shared device inventory: `user` (default `krokosik`), `tailscale.{ipv4,ipv6}`, `hostKey`, `userKey`. Generates ssh_config + known_hosts. The fleet-wide `nunix.grpcStore.{host,port,trustedHosts}` and `nunix.hindsight.{host,port,databaseHost,database,url}` options are defined in the same file. Read the current host via read-only `config.nunix.self` (e.g. `config.nunix.self.user`); set values only in the inventory.
+  compatible kernel (see `modules/_legacy/modules/zfs.nix`).
+- `nunix.hosts.<name>` (in `modules/_legacy/modules/common/hosts.nix`) — shared device inventory: `user` (default `krokosik`), `tailscale.{ipv4,ipv6}`, `hostKey`, `userKey`. Generates ssh_config + known_hosts. The fleet-wide `nunix.grpcStore.{host,port,trustedHosts}` and `nunix.hindsight.{host,port,databaseHost,database,url}` options are defined in the same file. Read the current host via read-only `config.nunix.self` (e.g. `config.nunix.self.user`); set values only in the inventory.
 - `role` (enum `desktop|server`, default `server` — least privileged). Gate
   services on this (e.g. `docker.enableOnBoot = config.role == "server"`).
 
@@ -161,8 +161,8 @@ Other modules read these options. Set them per-host in `hosts/<name>/configurati
 
 - State management: whenever possible, rely on systemd for state management over
   bash scripting and other unstructured approaches.
-- Boot: `modules/boot.nix` = systemd-boot (used by osiris/anubis);
-  `modules/boot-limine.nix` = Limine + secure boot + plymouth (for future
+- Boot: `modules/_legacy/modules/boot.nix` = systemd-boot (used by osiris/anubis);
+  `modules/_legacy/modules/boot-limine.nix` = Limine + secure boot + plymouth (for future
   desktops). README notes Hetzner VMs need grub (as of 2025-08).
 - ZFS: `devNodes = "/dev/disk/by-id/"`, autoScrub monthly, encryption
   currently commented out in each host's `disko-config.nix`.

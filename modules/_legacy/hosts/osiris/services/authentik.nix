@@ -83,7 +83,7 @@ let
   basicAuthApps = filterAttrs (_: { basicAuth, ... }: basicAuth != null) fwApps;
 
   inherit (config.mkAuthentik) oidcApps launcherApps;
-  credentialType = import ../../../lib/types/credential.nix;
+  credentialType = import ../../../../../lib/types/credential.nix;
 
   # Classification taxonomy — options below constrain `accessGroup` and
   # `displayGroup` to one of these strings. Together the two let lists

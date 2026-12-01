@@ -1,6 +1,6 @@
 # Public ingress tunnel
 
-`modules/server/ingress-wireguard.nix` owns the WireGuard interface, addresses,
+`modules/_legacy/modules/server/ingress-wireguard.nix` owns the WireGuard interface, addresses,
 peer configuration, firewall rules, QUIC forwarding, and reply routing. Both
 hosts opt in through `mkIngressWireguard` in their host configuration.
 

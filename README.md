@@ -19,7 +19,7 @@ To add a host:
 3. Available options:
     a. isVirtual (bool) - set for virtual hardware (VPS or VM). Default false.
     b. latestZFSKernel (bool) - set to use latest available ZFS compatible kernel. Default false.
-    c. user - set `user` in its `nunix.hosts` entry (`modules/common/hosts.nix`) to override the default krokosik.
+    c. user - set `user` in its `nunix.hosts` entry (`modules/_legacy/modules/common/hosts.nix`) to override the default krokosik.
     d. role (desktop|server|shared) - set host role. Shared means a workstation that is also used by others. Default server.
 4. For hosts with automatic secure boot setup (limine), disable secure boot before hand and make sure it is in setup mode if available in UEFI.
 5. You can enroll the cryptroot passphrase in TPM2 via if SB is enabled. You should then switch from autologin to greeter auth (also do cryptswap if used). The id can be read by checking which partition is needed using `lsblk -f` and then comparing to symlinks in `/dev/disk/by-id`:
@@ -84,7 +84,7 @@ still interrupt or stall I/O; close files before disconnecting.
 
 ### Tailscale addresses
 
-Machine addresses live in `modules/common/tailscale-addresses.nix`. NixOS
+Machine addresses live in `modules/_legacy/modules/common/tailscale-addresses.nix`. NixOS
 modules use `config.tailscaleAddresses.<machine>.ipv4` or `.ipv6`; Home Manager
 modules use `osConfig.tailscaleAddresses.<machine>.ipv4` or `.ipv6`. This shared
 inventory also supplies ingress rules and Grafana device labels.
@@ -96,7 +96,7 @@ Lindbladian keeps Whisper `large-v3-turbo` loaded on its GPU and listens only
 on its Tailscale IPv4 address, port 18080. The service permits only Isis's
 Tailscale IPv4 address through systemd's IP filter. No API secret is required;
 Tailscale encrypts and authenticates the connection. Update
-`modules/common/tailscale-addresses.nix` if either machine's address changes.
+`modules/_legacy/modules/common/tailscale-addresses.nix` if either machine's address changes.
 
 If the remote connection fails (2-second connection timeout), the response is
 invalid, or the request exceeds 30 seconds, the same recording is transcribed
@@ -115,7 +115,7 @@ to confirm the chosen path. Wrapper tests run with `bash tests/voxtype-fallback.
 ### PostgreSQL major-version upgrades
 
 `services.postgresql.package` is pinned to a specific major
-(`postgresql_17` at time of writing) in `hosts/osiris/services/postgresql.nix` so
+(`postgresql_17` at time of writing) in `modules/_legacy/hosts/osiris/services/postgresql.nix` so
 that a rebuild never dumps and restores the cluster without warning. Major
 upgrades are a manual operation, following the canonical NixOS recipe:
 
@@ -129,16 +129,16 @@ this repo, rebuild, and verify before deleting the old data directory.
 # Services
 
 To avoid Nix bloat and having to repeat the same service configuration across multiple services,
-helper options should exist in `modules/common/oci-containers.nix` and shared services like Postgres, Traefik
+helper options should exist in `modules/_legacy/modules/common/oci-containers.nix` and shared services like Postgres, Traefik
 or Authentik. If the helper options are insufficient for a service, it should be expanded to cover
-the additional use case. A reference implementation is in `hosts/osiris/services/splitpro.nix` which
-connects to Postgres in `hosts/osiris/services/postgresql.nix`, Traefik in `hosts/osiris/services/traefik.nix`,
-and uses the helper options in `modules/common/oci-containers.nix`. SplitPro also
+the additional use case. A reference implementation is in `modules/_legacy/hosts/osiris/services/splitpro.nix` which
+connects to Postgres in `modules/_legacy/hosts/osiris/services/postgresql.nix`, Traefik in `modules/_legacy/hosts/osiris/services/traefik.nix`,
+and uses the helper options in `modules/_legacy/modules/common/oci-containers.nix`. SplitPro also
 registers its OIDC provider via `mkAuthentik.oidcApps.splitpro`.
 
 ## Authentik (SSO)
 
-`hosts/osiris/services/authentik.nix` deploys Authentik as native systemd units via
+`modules/_legacy/hosts/osiris/services/authentik.nix` deploys Authentik as native systemd units via
 the [`nix-community/authentik-nix`](https://github.com/nix-community/authentik-nix)
 flake input — *not* containers. The module's `services.authentik` runs three
 units (`authentik`, `authentik-worker`, `authentik-migrate`) under
