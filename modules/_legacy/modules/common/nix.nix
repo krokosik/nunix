@@ -41,7 +41,7 @@ in
       substituters = [
         "https://cache.numtide.com"
         "https://nix-community.cachix.org/"
-        "https://niks3.${config.privateDomain}"
+        "https://niks3.${config.constants.privateDomain}"
       ];
       # add extra cache signing keys for binary cache access (e.g. cachix)
       trusted-public-keys = [
@@ -147,7 +147,7 @@ in
 
   # Allow nixos-upgrade to restart on failure (e.g. when laptop wakes up before network connection is set)
   systemd.services.nixos-upgrade = {
-    preStart = "${hostExe} ${config.publicDomain}"; # Check network connectivity
+    preStart = "${hostExe} ${config.constants.publicDomain}"; # Check network connectivity
     serviceConfig = {
       Restart = "on-failure";
       RestartSec = "120";

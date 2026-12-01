@@ -24,5 +24,5 @@ in
   };
 
   services.traefik.dynamicConfigOptions.http.routers.livesync.rule =
-    mkForce "Host(`livesync.${config.publicDomain}`) && (Path(`/${bucket}`) || PathPrefix(`/${bucket}/`))";
+    mkForce "Host(`livesync.${config.constants.publicDomain}`) && (Path(`/${bucket}`) || PathPrefix(`/${bucket}/`))";
 }

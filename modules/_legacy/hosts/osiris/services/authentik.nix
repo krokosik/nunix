@@ -231,8 +231,8 @@ let
         providers:
           ${outpostProviders}
         config:
-          authentik_host: https://authentik.${config.publicDomain}
-          authentik_host_browser: https://authentik.${config.publicDomain}'';
+          authentik_host: https://authentik.${config.constants.publicDomain}
+          authentik_host_browser: https://authentik.${config.constants.publicDomain}'';
 
   fwBlueprintContent = /* yaml */ ''
     version: 1
@@ -551,7 +551,7 @@ in
             options = {
               host = mkOption {
                 type = str;
-                default = "${name}.${outerConfig.publicDomain}";
+                default = "${name}.${outerConfig.constants.publicDomain}";
                 description = "External hostname of the application.";
               };
               launchUrl = mkOption {
@@ -610,7 +610,7 @@ in
             options = {
               host = mkOption {
                 type = str;
-                default = "${name}.${outerConfig.publicDomain}";
+                default = "${name}.${outerConfig.constants.publicDomain}";
                 description = "External hostname of the application.";
               };
               launchUrl = mkOption {
@@ -763,7 +763,7 @@ in
             AUTHENTIK_BOOTSTRAP_TOKEN=${config.sops.placeholder.authentik_bootstrap_token}
             AUTHENTIK_EMAIL__HOST=127.0.0.1
             AUTHENTIK_EMAIL__PORT=2500
-            AUTHENTIK_EMAIL__FROM=${config.networking.hostName}@${config.publicDomain}
+            AUTHENTIK_EMAIL__FROM=${config.networking.hostName}@${config.constants.publicDomain}
             AUTHENTIK_EMAIL__USE_TLS=false
             AUTHENTIK_EMAIL__USE_SSL=false
             AUTHENTIK_EMAIL__TIMEOUT=10
@@ -899,7 +899,7 @@ in
         displayName = "KWS";
         mode = "forward_domain";
         host = config.mkTraefikServices.authentik.fullHostname;
-        cookieDomain = config.publicDomain;
+        cookieDomain = config.constants.publicDomain;
         hide = true;
         accessGroup = "admins";
       };

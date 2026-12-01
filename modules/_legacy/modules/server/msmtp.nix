@@ -13,7 +13,7 @@ in
   users.groups.msmtp = { };
 
   environment.etc."aliases".text = /* conf */ ''
-    root: ${config.systemEmail}
+    root: ${config.constants.systemEmail}
     postmaster: root
     abuse: root
   '';
@@ -39,8 +39,8 @@ in
       default = {
         host = "smtp.protonmail.ch";
         passwordeval = "cat /run/credentials/msmtp.service/smtp_token";
-        user = "${config.networking.hostName}@${config.publicDomain}";
-        from = "${config.networking.hostName}@${config.publicDomain}";
+        user = "${config.networking.hostName}@${config.constants.publicDomain}";
+        from = "${config.networking.hostName}@${config.constants.publicDomain}";
       };
     };
   };

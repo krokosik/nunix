@@ -28,8 +28,8 @@ in
     enable = true;
     apiTokenFile = config.sops.secrets.niks3_api_token.path;
     signKeyFiles = singleton config.sops.secrets.niks3_signing_key.path;
-    cacheUrl = "https://niks3.${config.privateDomain}";
-    serverUrl = "https://niks3.${config.privateDomain}";
+    cacheUrl = "https://niks3.${config.constants.privateDomain}";
+    serverUrl = "https://niks3.${config.constants.privateDomain}";
     readProxy.enable = true;
     # Garage runs on this host: reach its S3 API on loopback, not through
     # Traefik, which can take a minute to restart during a switch.

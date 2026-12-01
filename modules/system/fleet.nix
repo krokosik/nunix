@@ -50,21 +50,6 @@ in
       type = attrsOf hostType;
       description = "Shared device inventory, identical on every host.";
     };
-    tailnetDomain = mkOption {
-      type = str;
-      default = "chimp-qilin.ts.net";
-      description = "Tailscale MagicDNS suffix.";
-    };
-    systemEmail = mkOption {
-      type = str;
-      default = "krokosik@pm.me";
-      description = "Destination address for system email reports (e.g. root mail)";
-    };
-    publicDomain = mkOption {
-      type = str;
-      default = "krokosik.com";
-      description = "Public domain name for the system, used for email and other services";
-    };
   };
 
   # devices without a NixOS config
@@ -90,30 +75,6 @@ in
             default = config.nunix.hosts.${config.networking.hostName};
             description = "Inventory entry of the current host. Set values in nunix.hosts instead.";
           };
-          tailnetDomain = mkOption {
-            type = str;
-            readOnly = true;
-            default = flakeConfig.nunix.tailnetDomain;
-            description = "Tailscale MagicDNS suffix.";
-          };
-        };
-        systemEmail = mkOption {
-          type = str;
-          readOnly = true;
-          default = flakeConfig.nunix.systemEmail;
-          description = "Destination address for system email reports (e.g. root mail)";
-        };
-        publicDomain = mkOption {
-          type = str;
-          readOnly = true;
-          default = flakeConfig.nunix.publicDomain;
-          description = "Public domain name for the system, used for email and other services";
-        };
-        privateDomain = mkOption {
-          type = str;
-          readOnly = true;
-          default = "ts.${config.publicDomain}";
-          description = "Internal domain name, automatically derived from publicDomain";
         };
       };
     };

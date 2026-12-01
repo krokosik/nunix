@@ -20,7 +20,7 @@ in
 
   services.niks3-auto-upload = {
     enable = false;
-    serverUrl = "https://niks3.${config.privateDomain}";
+    serverUrl = "https://niks3.${config.constants.privateDomain}";
     authTokenFile = config.sops.secrets.niks3_api_token.path;
   };
 }

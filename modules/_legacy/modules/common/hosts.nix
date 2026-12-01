@@ -75,7 +75,7 @@ in
       url = mkOption {
         type = str;
         readOnly = true;
-        default = "https://hindsight.${config.privateDomain}";
+        default = "https://hindsight.${config.constants.privateDomain}";
         description = "Tailnet-only URL of the API, routed by Traefik on the database host.";
       };
     };

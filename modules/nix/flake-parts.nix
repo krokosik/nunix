@@ -12,11 +12,13 @@
     ${name} = inputs.nixpkgs.lib.nixosSystem {
       modules = [
         config.flake.modules.nixos.fleet
+        config.flake.modules.generic.constants
         config.flake.modules.nixos.${name}
         {
           nixpkgs.hostPlatform = system;
           nixpkgs.overlays = [ inputs.nix-vscode-extensions.overlays.default ];
           networking.hostName = name;
+          home-manager.sharedModules = [ config.flake.modules.generic.constants ];
         }
       ];
       # TODO(dendritic): remove once no module needs specialArgs

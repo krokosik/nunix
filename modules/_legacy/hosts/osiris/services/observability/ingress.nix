@@ -92,7 +92,7 @@ in
       loadBalancer.servers = singleton { url = "http://127.0.0.1:${toString ports.${name}}"; };
     });
     routers = genAttrs names (name: {
-      rule = "Host(`${name}-ingest.${config.privateDomain}`) && Path(`${paths.${name}}`) && Method(`POST`)";
+      rule = "Host(`${name}-ingest.${config.constants.privateDomain}`) && Path(`${paths.${name}}`) && Method(`POST`)";
       entryPoints = singleton "websecure";
       service = name;
       middlewares = [

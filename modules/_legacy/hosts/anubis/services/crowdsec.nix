@@ -51,7 +51,7 @@ in
       registerBouncer.enable = mkForce false;
       secrets.apiKeyPath = config.sops.secrets.crowdsec_vps_bouncer_key.path;
       settings = {
-        api_url = "https://crowdsec.${config.privateDomain}/";
+        api_url = "https://crowdsec.${config.constants.privateDomain}/";
         insecure_skip_verify = false;
         deny_action = "DROP";
         supported_decisions_types = singleton "ban";
@@ -65,7 +65,7 @@ in
 
   sops = {
     templates."lapi_credentials.yaml".content = /* yaml */ ''
-      url: https://crowdsec.${config.privateDomain}/
+      url: https://crowdsec.${config.constants.privateDomain}/
       login: ${config.services.crowdsec.name}
       password: ${config.sops.placeholder.crowdsec_vps_machine_password}
     '';

@@ -80,7 +80,7 @@ in
 
           config = {
             fullHostname = "https://${config.subdomain}.${
-              if config.public then outerConfig.publicDomain else outerConfig.privateDomain
+              if config.public then outerConfig.constants.publicDomain else outerConfig.constants.privateDomain
             }";
           };
         }
@@ -150,10 +150,10 @@ in
               http.tls = {
                 certResolver = "cfResolver";
                 domains = singleton {
-                  main = "${config.publicDomain}";
+                  main = "${config.constants.publicDomain}";
                   sans = [
-                    "*.${config.publicDomain}"
-                    "*.${config.privateDomain}"
+                    "*.${config.constants.publicDomain}"
+                    "*.${config.constants.privateDomain}"
                   ];
                 };
               };
@@ -225,7 +225,7 @@ in
           routers =
             (mapAttrs (name: svc: {
               rule = "Host(`${svc.subdomain}.${
-                if svc.public then config.publicDomain else config.privateDomain
+                if svc.public then config.constants.publicDomain else config.constants.privateDomain
               }`)";
               entryPoints = singleton "websecure";
               service = "${name}-svc";
@@ -233,7 +233,7 @@ in
             }) config.mkTraefikServices)
             // {
               traefik-dashboard = {
-                rule = "Host(`traefik.${config.privateDomain}`)";
+                rule = "Host(`traefik.${config.constants.privateDomain}`)";
                 entryPoints = singleton "websecure";
                 service = "api@internal";
                 middlewares = singleton "chain-authentik";
@@ -279,7 +279,7 @@ in
 
       mkAuthentik.forwardAuthApps.traefik = {
         displayName = "Traefik";
-        host = "https://traefik.${config.privateDomain}";
+        host = "https://traefik.${config.constants.privateDomain}";
       };
     })
   ];

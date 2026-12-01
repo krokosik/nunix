@@ -49,7 +49,7 @@ in
           mkdir --parents "$out/default"
           cp ${./authentik-blueprints/flows.yaml} "$out/default/flow-default-authentication-flow.yaml"
           substituteInPlace "$out/default/flow-default-authentication-flow.yaml" \
-            --replace-fail 'authentik.krokosik.com' 'authentik.${config.publicDomain}'
+            --replace-fail 'authentik.krokosik.com' 'authentik.${config.constants.publicDomain}'
           ${concatStringsSep "\n" (
             mapAttrsToList (filename: name: /* bash */ ''
               cp ${delegateBlueprint filename name} "$out/default/${filename}"

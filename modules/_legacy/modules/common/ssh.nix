@@ -14,7 +14,7 @@ let
   sshHosts = filterAttrs (_: { hostKey, ... }: hostKey != null) config.nunix.hosts;
   hostNamesOf = name: { tailscale, ... }: [
     name
-    "${name}.${config.nunix.tailnetDomain}"
+    "${name}.${config.constants.tailnetDomain}"
     tailscale.ipv4
     tailscale.ipv6
   ];
@@ -40,7 +40,7 @@ in
           name:
           { user, tailscale, ... }:
           /* sshconfig */ ''
-            Host ${name} ${name}.${config.nunix.tailnetDomain}
+            Host ${name} ${name}.${config.constants.tailnetDomain}
               HostName ${tailscale.ipv4}
               User ${user}
               StrictHostKeyChecking yes

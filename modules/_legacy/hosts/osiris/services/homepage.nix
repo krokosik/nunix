@@ -12,7 +12,7 @@ in
   services.nginx = {
     enable = true;
 
-    virtualHosts."homepage.${config.publicDomain}" = {
+    virtualHosts."homepage.${config.constants.publicDomain}" = {
       listen = forEach [ "127.0.0.1" "[::1]" ] (addr: {
         inherit addr;
         port = config.mkTraefikServices.homepage.port;

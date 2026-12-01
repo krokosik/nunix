@@ -307,8 +307,8 @@ let
     node_booted_system_info{${bootLabels}} 1
   '');
   bootedMetricsDirectory = "/run/nunix-booted-system";
-  remoteMetricsUrl = "https://metrics-ingest.${config.privateDomain}/api/v1/write";
-  remoteLogsUrl = "https://logs-ingest.${config.privateDomain}/insert/native";
+  remoteMetricsUrl = "https://metrics-ingest.${config.constants.privateDomain}/api/v1/write";
+  remoteLogsUrl = "https://logs-ingest.${config.constants.privateDomain}/insert/native";
 in
 {
   options = {
@@ -502,8 +502,8 @@ in
     };
 
     networking.hosts.${config.nunix.hosts.osiris.tailscale.ipv4} = mkIf (!cfg.central) [
-      "metrics-ingest.${config.privateDomain}"
-      "logs-ingest.${config.privateDomain}"
+      "metrics-ingest.${config.constants.privateDomain}"
+      "logs-ingest.${config.constants.privateDomain}"
     ];
 
     services.journald = {

@@ -75,8 +75,8 @@ let
       {
         name = "email";
         email_configs = singleton {
-          to = config.systemEmail;
-          from = "${config.networking.hostName}@${config.publicDomain}";
+          to = config.constants.systemEmail;
+          from = "${config.networking.hostName}@${config.constants.publicDomain}";
           smarthost = "127.0.0.1:2500";
           require_tls = false;
           send_resolved = true;
