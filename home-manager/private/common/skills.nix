@@ -77,6 +77,11 @@ let
       ];
     }
     {
+      pname = "janestreet-skills";
+      src = inputs.janestreet-skills;
+      names = singleton "socratic-tutor";
+    }
+    {
       pname = "zotero-mcp";
       src = "${inputs.zotero-mcp}/src/zotero_mcp/skills";
       names = singleton "zotero-cli";
