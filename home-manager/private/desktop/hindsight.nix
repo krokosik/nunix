@@ -167,6 +167,9 @@ in
         # The survey runs a background `claude -p` per repo on session start,
         # spending subscription quota. Opt in per need.
         codebaseSurvey = false;
+        # Recall runs an LLM reflect on the server; Sonnet often needs more
+        # than the 15 s default, and the turn then starts without memory.
+        reflectTimeoutMs = 45000;
       };
     };
   };
