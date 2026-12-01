@@ -100,6 +100,11 @@ let
         "nix-dendritic"
       ];
     }
+    {
+      pname = "omegaice-skills";
+      src = "${inputs.omegaice-dotfiles}/.claude/skills";
+      names = singleton "using-flake-parts";
+    }
   ];
 in
 {

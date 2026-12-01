@@ -108,6 +108,11 @@
       flake = false;
     };
 
+    omegaice-dotfiles = {
+      url = "github:Omegaice/dotfiles/7da4fd604abc50f9165da02beaa154377c3f5cf6";
+      flake = false;
+    };
+
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";

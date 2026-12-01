@@ -1350,6 +1350,23 @@
         "type": "github"
       }
     },
+    "omegaice-dotfiles": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1761684934,
+        "narHash": "sha256-QYcvNc1AIzz90fOYnFJFtgEcwc7XFvJ6jgaPEkcbEqA=",
+        "owner": "Omegaice",
+        "repo": "dotfiles",
+        "rev": "7da4fd604abc50f9165da02beaa154377c3f5cf6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Omegaice",
+        "repo": "dotfiles",
+        "rev": "7da4fd604abc50f9165da02beaa154377c3f5cf6",
+        "type": "github"
+      }
+    },
     "pyproject-build-systems": {
       "inputs": {
         "nixpkgs": [
@@ -1450,6 +1467,7 @@
         "nixpkgs-unstable": "nixpkgs-unstable",
         "nixpkgs-zotero": "nixpkgs-zotero",
         "obsidian-skills": "obsidian-skills",
+        "omegaice-dotfiles": "omegaice-dotfiles",
         "rea-flake": "rea-flake",
         "schematic-figure": "schematic-figure",
         "sops-nix": "sops-nix",
