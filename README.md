@@ -35,7 +35,7 @@ run0 systemd-cryptenroll \
 1. Create new (Ubuntu is fine) cloud server. Add one of the public keys. Adjust
    DNS 'A' records if needed.
 2. SSH into the new box and update the disk device name(s) and partition layout
-   (if needed) in disko-config.nix.
+   (if needed) in modules/hosts/<host>/disko-config.nix.
 3. Make sure the hostname and username are set in the same way as for the target host, so that connecting via ssh keeps working.
 4. Prepare an ssh key and setup secrets in `nunix-secrets`:
 ```bash

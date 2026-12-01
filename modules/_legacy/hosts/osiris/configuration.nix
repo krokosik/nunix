@@ -10,8 +10,6 @@ let
 in
 {
   imports = [
-    ./disko-config.nix
-    ./storage-disko.nix
     ./services
     ./tv
     ../../modules/server
@@ -24,8 +22,6 @@ in
     inputs.nixflix.nixosModules.default
     inputs.niks3.nixosModules.default
   ];
-
-  hardware.facter.reportPath = ./facter.json;
 
   home-manager.users.${config.nunix.self.user} = {
     imports = singleton ../../home-manager/private/common;

@@ -138,4 +138,4 @@ new-host name:
 
 [group("nixos deploy")]
 deploy-new host:
-    nix run github:nix-community/nixos-anywhere -- --generate-hardware-config nixos-facter ./modules/_legacy/hosts/{{host}}/facter.json --flake .#{{host}} --target-host {{host}} --extra-files /tmp/nixos-anywhere-extra
+    nix run github:nix-community/nixos-anywhere -- --generate-hardware-config nixos-facter ./modules/hosts/{{host}}/facter.json --flake .#{{host}} --target-host {{host}} --extra-files /tmp/nixos-anywhere-extra

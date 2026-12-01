@@ -12,6 +12,7 @@
     ${name} = inputs.nixpkgs.lib.nixosSystem {
       modules = [
         config.flake.modules.nixos.fleet
+        config.flake.modules.nixos.disko
         config.flake.modules.generic.constants
         config.flake.modules.nixos.${name}
         {

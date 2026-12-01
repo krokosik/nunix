@@ -10,7 +10,6 @@ in
 {
   imports = [
     ./udmabuf.nix
-    ./disko-config.nix
     ./fbcon-fix.nix
     inputs.nixos-hardware.nixosModules.lenovo-legion-15ach6h-nvidia
     ../../modules/boot-limine.nix
@@ -20,13 +19,7 @@ in
     ../../modules/media-share.nix
   ];
 
-  # Add the report generated with `run0 nix run github:numtide/nixos-facter --
-  # --output hosts/horus/facter.json` before evaluating or deploying this host.
   hardware = {
-    # Add the report generated with `run0 nix run github:numtide/nixos-facter --
-    # --output hosts/horus/facter.json` before evaluating or deploying this host.
-    facter.reportPath = ./facter.json;
-
     nvidia.branch = "latest";
   };
 

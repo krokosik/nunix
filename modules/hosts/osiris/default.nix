@@ -5,6 +5,7 @@
       ../../_legacy/hosts/osiris/configuration.nix
       config.flake.modules.nixos.bare-metal
     ];
+    hardware.facter.reportPath = ./facter.json;
   };
   nunix.hosts.osiris = {
     tailscale = {

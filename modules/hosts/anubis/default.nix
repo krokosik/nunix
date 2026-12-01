@@ -2,6 +2,7 @@
 {
   flake.modules.nixos.anubis = {
     imports = [ ../../_legacy/hosts/anubis/configuration.nix ];
+    hardware.facter.reportPath = ./facter.json;
   };
   nunix.hosts.anubis = {
     tailscale = {

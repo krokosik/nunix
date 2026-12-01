@@ -9,7 +9,6 @@ let
 in
 {
   imports = [
-    ./disko-config.nix
     ./surface.nix
     ./tablet-mode.nix
     ./tablet-plugins.nix
@@ -22,9 +21,6 @@ in
   ];
 
   hardware = {
-    # Generated on this Surface Pro 8 with run0 nix run github:numtide/nixos-facter.
-    facter.reportPath = ./facter.json;
-
     microsoft-surface.kernelVersion = "stable";
   };
 

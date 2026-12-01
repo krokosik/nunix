@@ -1,14 +1,11 @@
 {
   imports = [
-    ./disko-config.nix
     ./services
     ../../modules/server
     ../../modules/server/ingress-wireguard.nix
     ../../modules/boot.nix
     ../../modules/zfs.nix
   ];
-
-  hardware.facter.reportPath = ./facter.json;
 
   mkObservability = {
     enable = true;

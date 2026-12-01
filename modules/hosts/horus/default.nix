@@ -5,6 +5,7 @@
       ../../_legacy/hosts/horus/configuration.nix
       config.flake.modules.nixos.bare-metal
     ];
+    hardware.facter.reportPath = ./facter.json;
   };
   nunix.hosts.horus = {
     tailscale = {

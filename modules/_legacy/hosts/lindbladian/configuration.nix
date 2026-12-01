@@ -15,7 +15,6 @@ in
     ./nix-grpc-daemon.nix
     ./dsearch.nix
     ./hindsight.nix
-    ./disko-config.nix
     inputs.nixos-hardware.nixosModules.common-cpu-intel-cpu-only
     inputs.nixos-hardware.nixosModules.common-gpu-nvidia-nonprime
     inputs.nixos-hardware.nixosModules.common-pc-ssd
@@ -49,9 +48,6 @@ in
   };
 
   hardware = {
-    # Generated on lindbladian with `run0 nix run github:numtide/nixos-facter`.
-    facter.reportPath = ./facter.json;
-
     graphics = {
       enable = true;
       enable32Bit = true;
