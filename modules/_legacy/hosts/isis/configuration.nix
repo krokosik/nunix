@@ -28,8 +28,6 @@ in
     microsoft-surface.kernelVersion = "stable";
   };
 
-  role = "desktop";
-
   extraUsers = singleton "guest";
 
   # Suspend on a short press, like a tablet lock button.

@@ -30,8 +30,6 @@ in
     nvidia.branch = "latest";
   };
 
-  role = "desktop";
-
   mkContainers.enable = true;
   desktop.podman.enable = true;
 

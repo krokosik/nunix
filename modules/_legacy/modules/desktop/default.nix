@@ -13,6 +13,7 @@ in
     ./extra-users.nix
     ./file-manager
     ./flatpak.nix
+    ./git.nix
     ./hyprland.nix
     ./greeter.nix
     ./kdeconnect.nix

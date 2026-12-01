@@ -13,7 +13,7 @@ in
 {
   services.nfs = {
     server = {
-      enable = mkIf (config.role == "server") true;
+      enable = true;
 
       exports = {
         "/srv/nfs/media"."192.168.1.0/24" = [

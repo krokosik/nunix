@@ -10,8 +10,6 @@
 
   hardware.facter.reportPath = ./facter.json;
 
-  role = "server"; # Set role of the machine (desktop/server)
-
   mkObservability = {
     enable = true;
     monitoredUnits = [

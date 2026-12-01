@@ -86,8 +86,8 @@ in
   config = mkIf cfg.enable {
     assertions = [
       {
-        assertion = config.role == "server" && config.networking.useNetworkd;
-        message = "Ingress WireGuard requires a server using systemd-networkd.";
+        assertion = config.networking.useNetworkd;
+        message = "Ingress WireGuard requires systemd-networkd.";
       }
       {
         assertion = cfg.peerPublicKey != "";

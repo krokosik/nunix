@@ -6,7 +6,6 @@
 let
   inherit (lib.types)
     bool
-    enum
     listOf
     str
     strMatching
@@ -23,14 +22,6 @@ in
         Each user requires a password hash under login_password_hashes/<username>
         in the host's encrypted secrets.yaml.
       '';
-    };
-    role = mkOption {
-      type = enum [
-        "desktop"
-        "server"
-      ];
-      default = "server"; # least privileged by default
-      description = "Role of the machine, used to conditionally enable/disable certain services and configurations";
     };
     systemEmail = mkOption {
       type = str;

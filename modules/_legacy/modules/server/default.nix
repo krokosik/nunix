@@ -1,6 +1,7 @@
 {
   imports = [
     ../common
+    ./git.nix
     ./locate.nix
     ./msmtp.nix
     ./nix-grpc-store.nix

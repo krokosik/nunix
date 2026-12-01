@@ -31,8 +31,6 @@ in
     imports = singleton ../../home-manager/private/common;
   };
 
-  role = "server"; # Set role of the machine (desktop/server)
-
   mkAuthentik.google.enable = true;
   mkContainers.enable = true;
 

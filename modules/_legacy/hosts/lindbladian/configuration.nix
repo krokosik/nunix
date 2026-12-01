@@ -25,8 +25,6 @@ in
     ../../modules/mathematica.nix
   ];
 
-  role = "desktop";
-
   desktop.windows.partition = {
     device = "/dev/disk/by-uuid/40A886D1A886C53E";
     guid = "2fa87be4-5c65-11ee-94c6-c44e12b486e6";
