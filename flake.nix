@@ -103,6 +103,11 @@
       flake = false;
     };
 
+    mattstruble-skills = {
+      url = "github:mattstruble/skills";
+      flake = false;
+    };
+
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";

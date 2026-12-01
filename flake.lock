@@ -805,6 +805,22 @@
         "type": "github"
       }
     },
+    "mattstruble-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796072925,
+        "narHash": "sha256-vxGXS7oDxohU3d1afW1zARdTl3f3Ilc2i6gTO6a/D+w=",
+        "owner": "mattstruble",
+        "repo": "skills",
+        "rev": "5d5cd2a7c5a72b3466da1409c23a4d4ec448fd94",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mattstruble",
+        "repo": "skills",
+        "type": "github"
+      }
+    },
     "mkdocs-catppuccin": {
       "flake": false,
       "locked": {
@@ -1420,6 +1436,7 @@
         "janestreet-skills": "janestreet-skills",
         "lazyvim": "lazyvim",
         "llm-agents": "llm-agents",
+        "mattstruble-skills": "mattstruble-skills",
         "my-secrets": "my-secrets",
         "niks3": "niks3",
         "nix-flatpak": "nix-flatpak",

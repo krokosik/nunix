@@ -77,7 +77,7 @@ let
       ];
     }
     {
-      pname = "janestreet-skills";
+      pname = "janestreet";
       src = inputs.janestreet-skills;
       names = singleton "socratic-tutor";
     }
@@ -90,6 +90,15 @@ let
       pname = "grafana";
       src = "${inputs.grafana-skills}/skills/grafana-core";
       names = singleton "dashboarding";
+    }
+    {
+      pname = "mattstruble";
+      src = "${inputs.mattstruble-skills}";
+      names = [
+        "nix"
+        "nix-packaging"
+        "nix-dendritic"
+      ];
     }
   ];
 in
