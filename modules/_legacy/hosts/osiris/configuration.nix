@@ -27,8 +27,6 @@ in
 
   hardware.facter.reportPath = ./facter.json;
 
-  isVirtual = false; # Define if a VPS/VM or container
-
   home-manager.users.${config.nunix.self.user} = {
     imports = singleton ../../home-manager/private/common;
   };

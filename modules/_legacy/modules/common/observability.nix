@@ -125,16 +125,9 @@ let
       labels = { };
     };
   };
-  smartTarget = optionalAttrs (!config.isVirtual && cfg.enable) {
-    "host/smartctl" = {
-      url = "http://${loopback}:${toString config.services.prometheus.exporters.smartctl.port}/metrics";
-      interval = "60s";
-      labels = { };
-    };
-  };
   # Agents scrape only what this host declares. Nothing here evaluates or
   # imports another nixosConfiguration to discover its services.
-  scrapeTargets = localTargets // serviceTargets // postgresTarget // smartTarget;
+  scrapeTargets = localTargets // serviceTargets // postgresTarget;
 
   scrapeJobs = mapAttrsToList (
     name: endpoint:
@@ -472,11 +465,6 @@ in
         "--collector.postmaster"
         "--collector.stat_checkpointer"
       ];
-    };
-
-    services.prometheus.exporters.smartctl = {
-      enable = mkIf (!config.isVirtual) true;
-      listenAddress = mkIf (!config.isVirtual) loopback;
     };
 
     mkObservability.hostMetrics = {

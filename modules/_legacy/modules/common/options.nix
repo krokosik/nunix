@@ -15,11 +15,6 @@ let
 in
 {
   options = {
-    isVirtual = mkOption {
-      type = bool;
-      default = false;
-      description = "Whether the system is running in a virtual environment";
-    };
     extraUsers = mkOption {
       type = listOf (strMatching "^[a-z_][a-z0-9_-]*$");
       default = [ ];

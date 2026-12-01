@@ -9,7 +9,6 @@
     ./comma.nix
     ./env.nix
     ./dev.nix
-    ./fwupd.nix
     ./firewall.nix
     ./nix.nix
     ./oci-containers.nix
@@ -19,6 +18,7 @@
     ./packages.nix
     ./resolved.nix
     ./run0.nix
+    ./fwupd.nix
     ./smartmon.nix
     ./ssh.nix
     ./sops.nix

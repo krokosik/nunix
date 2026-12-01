@@ -10,8 +10,6 @@
 
   hardware.facter.reportPath = ./facter.json;
 
-  isVirtual = true; # Define if a VPS/VM or container
-
   role = "server"; # Set role of the machine (desktop/server)
 
   mkObservability = {
