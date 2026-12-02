@@ -7,6 +7,18 @@
       config.flake.modules.nixos.intel-gpu
       config.flake.modules.nixos.boot
       config.flake.modules.nixos.zfs
+      config.flake.modules.nixos.postgresql
+      config.flake.modules.nixos.traefik
+      config.flake.modules.nixos.authentik
+      config.flake.modules.nixos.authentik-flows
+      config.flake.modules.nixos.authentik-google
+      config.flake.modules.nixos.crowdsec
+      config.flake.modules.nixos.geoipupdate
+      config.flake.modules.nixos.ip2location
+      config.flake.modules.nixos.nfs
+      config.flake.modules.nixos.storage-backups
+      config.flake.modules.nixos.garage
+      config.flake.modules.nixos.niks3
       config.flake.modules.nixos.hindsight-server
       config.flake.modules.nixos.bare-metal
       config.flake.modules.nixos.server
