@@ -1,3 +1,7 @@
+{ config, ... }:
+let
+  flakeConfig = config;
+in
 {
   flake.modules.nixos.server-tailscale =
     {
@@ -11,7 +15,7 @@
       inherit (lib.modules) mkForce;
     in
     {
-      imports = singleton ../_legacy/modules/common/tailscale.nix;
+      imports = singleton flakeConfig.flake.modules.nixos.tailscale;
 
       services = {
         tailscale = {
