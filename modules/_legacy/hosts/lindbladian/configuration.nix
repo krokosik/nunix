@@ -18,7 +18,6 @@ in
     inputs.nixos-hardware.nixosModules.common-gpu-nvidia-nonprime
     inputs.nixos-hardware.nixosModules.common-pc-ssd
     ../../modules/boot-limine.nix
-    ../../modules/desktop/cad.nix
     ../../modules/mathematica.nix
   ];
 
@@ -30,8 +29,6 @@ in
   extraUsers = singleton "lab";
 
   desktop.sambaMounts.allUsers = true;
-
-  nunix.voxtype.server.enable = true;
 
   boot = {
     initrd.kernelModules = [
