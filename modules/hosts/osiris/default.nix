@@ -4,6 +4,7 @@
     imports = [
       ../../_legacy/hosts/osiris/configuration.nix
       config.flake.modules.nixos.bare-metal
+      config.flake.modules.nixos.server
     ];
     hardware.facter.reportPath = ./facter.json;
   };

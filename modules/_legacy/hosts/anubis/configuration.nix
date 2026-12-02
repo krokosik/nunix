@@ -1,7 +1,6 @@
 {
   imports = [
     ./services
-    ../../modules/server
     ../../modules/server/ingress-wireguard.nix
     ../../modules/boot.nix
     ../../modules/zfs.nix

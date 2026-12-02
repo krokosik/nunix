@@ -4,6 +4,7 @@
     imports = [
       ../../_legacy/hosts/horus/configuration.nix
       config.flake.modules.nixos.bare-metal
+      config.flake.modules.nixos.desktop
     ];
     hardware.facter.reportPath = ./facter.json;
   };

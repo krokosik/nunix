@@ -1,7 +1,10 @@
 { config, ... }:
 {
   flake.modules.nixos.anubis = {
-    imports = [ ../../_legacy/hosts/anubis/configuration.nix ];
+    imports = [
+      ../../_legacy/hosts/anubis/configuration.nix
+      config.flake.modules.nixos.server
+    ];
     hardware.facter.reportPath = ./facter.json;
   };
   nunix.hosts.anubis = {

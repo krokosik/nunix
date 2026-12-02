@@ -19,7 +19,6 @@ in
     inputs.nixos-hardware.nixosModules.common-gpu-nvidia-nonprime
     inputs.nixos-hardware.nixosModules.common-pc-ssd
     ../../modules/boot-limine.nix
-    ../../modules/desktop
     ../../modules/desktop/cad.nix
     ../../modules/mathematica.nix
   ];
