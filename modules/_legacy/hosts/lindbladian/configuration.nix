@@ -12,7 +12,6 @@ in
   imports = [
     ./sunshine.nix
     ./build-host.nix
-    ./dsearch.nix
     inputs.nixos-hardware.nixosModules.common-cpu-intel-cpu-only
     inputs.nixos-hardware.nixosModules.common-gpu-nvidia-nonprime
     inputs.nixos-hardware.nixosModules.common-pc-ssd

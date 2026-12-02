@@ -7,6 +7,7 @@
       config.flake.modules.nixos.bare-metal
       config.flake.modules.nixos.desktop
       config.flake.modules.nixos.tiling-desktop
+      config.flake.modules.nixos.dsearch-indexer
     ];
     hardware.facter.reportPath = ./facter.json;
   };
