@@ -14,7 +14,7 @@ in
     ./build-host.nix
     ./nix-grpc-daemon.nix
     ./dsearch.nix
-    ./hindsight.nix
+    ../../modules/hindsight-server.nix
     ./disko-config.nix
     inputs.nixos-hardware.nixosModules.common-cpu-intel-cpu-only
     inputs.nixos-hardware.nixosModules.common-gpu-nvidia-nonprime
@@ -26,6 +26,9 @@ in
   ];
 
   role = "desktop";
+
+  # The decision model wants this host's GPU.
+  nunix.hindsight.server.enable = true;
 
   desktop.windows.partition = {
     device = "/dev/disk/by-uuid/40A886D1A886C53E";

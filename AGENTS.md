@@ -153,7 +153,7 @@ Other modules read these options. Set them per-host in `hosts/<name>/configurati
 - `isVirtual` (bool, default false) — VPS/VM/container.
 - `latestZFSKernel` (bool, default false) — pulls `zfs_unstable` + latest
   compatible kernel (see `modules/zfs.nix`).
-- `nunix.hosts.<name>` (in `modules/common/hosts.nix`) — shared device inventory: `user` (default `krokosik`), `tailscale.{ipv4,ipv6}`, `hostKey`, `userKey`. Generates ssh_config + known_hosts. The fleet-wide `nunix.grpcStore.{host,port,trustedHosts}` and `nunix.hindsight.{host,port,databaseHost,database,url}` options are defined in the same file. Read the current host via read-only `config.nunix.self` (e.g. `config.nunix.self.user`); set values only in the inventory.
+- `nunix.hosts.<name>` (in `modules/common/hosts.nix`) — shared device inventory: `user` (default `krokosik`), `tailscale.{ipv4,ipv6}`, `hostKey`, `userKey`. Generates ssh_config + known_hosts. The fleet-wide `nunix.grpcStore.{host,port,trustedHosts}` and `nunix.hindsight.{host,port,databaseHost,database,url}` options are defined in the same file. The Hindsight server itself is `modules/hindsight-server.nix` (`nunix.hindsight.server.*`, enabled on the API host); its packages live in `pkgs/hindsight/`. Read the current host via read-only `config.nunix.self` (e.g. `config.nunix.self.user`); set values only in the inventory.
 - `role` (enum `desktop|server`, default `server` — least privileged). Gate
   services on this (e.g. `docker.enableOnBoot = config.role == "server"`).
 

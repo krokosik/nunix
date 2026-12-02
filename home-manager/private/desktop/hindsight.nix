@@ -14,97 +14,21 @@
 let
   inherit (lib.attrsets)
     attrNames
-    attrValues
     mapAttrs
     mapAttrs'
     mapAttrsToList
     nameValuePair
     ;
   inherit (lib.generators) toJSON;
-  inherit (lib.lists) concatMap singleton;
+  inherit (lib.lists) all elem singleton;
   inherit (lib.meta) getExe getExe';
-  inherit (lib.strings)
-    concatStringsSep
-    escapeShellArg
-    escapeShellArgs
-    ;
+  inherit (lib.strings) concatStringsSep escapeShellArg;
 
-  # The npm tarball bundles every dependency into dist/, so it needs no build.
-  codingAgents = pkgs.callPackage (
-    { stdenvNoCC, fetchurl }:
-    stdenvNoCC.mkDerivation (finalAttrs: {
-      pname = "hindsight-coding-agents";
-      version = "0.9.0";
-
-      src = fetchurl {
-        url = "https://registry.npmjs.org/@vectorize-io/hindsight-coding-agents/-/hindsight-coding-agents-${finalAttrs.version}.tgz";
-        hash = "sha256-Jwp8OCjqSIO262QUVwqZTQ7Z3l6Y1JMK0bQcHmqbuJ0=";
-      };
-
-      installPhase = /* bash */ ''
-        runHook preInstall
-        cp --recursive . "$out"
-        runHook postInstall
-      '';
-
-      # This module hardcodes the tarball's layout and the env variables it
-      # reads. A version bump that renames either would break hooks or, worse,
-      # silently change where the client sends data, so fail the build instead.
-      doInstallCheck = true;
-      installCheckPhase = /* bash */ ''
-        runHook preInstallCheck
-        for file in ${escapeShellArgs requiredFiles}; do
-          if [ ! -f "$out/$file" ]; then
-            echo "hindsight-coding-agents: missing $file" >&2
-            exit 1
-          fi
-        done
-        for name in ${escapeShellArgs (attrNames clientEnv ++ singleton "HINDSIGHT_MCP_HARNESS")}; do
-          if ! grep --quiet --recursive --fixed-strings "$name" "$out/dist"; then
-            echo "hindsight-coding-agents: no longer reads $name" >&2
-            exit 1
-          fi
-        done
-        runHook postInstallCheck
-      '';
-    })
-  ) { };
-
-  # The tarball's hook scripts: harness id in nunix.agentHooks -> script
-  # prefix, and event -> script suffix and timeout. Each harness stamps its id
-  # on what it stores.
-  harnessScripts = {
-    claude-code = "claude";
-    codex = "codex";
-  };
-  hookEvents = {
-    SessionStart = {
-      suffix = "-sessionstart-hook";
-      timeout = 30;
-    };
-    UserPromptSubmit = {
-      suffix = "-hook";
-      timeout = 30;
-    };
-    Stop = {
-      suffix = "-stop-hook";
-      timeout = 60;
-    };
-  };
-  hookScript = prefix: { suffix, ... }: "dist/${prefix}${suffix}.js";
-
-  requiredFiles = [
-    "dist/mcp-server.js"
-    # opencode v1 and v2 plugin entry points.
-    "dist/index.js"
-    "index.js"
-    "skill/hindsight-coding-agent/SKILL.md"
-  ]
-  ++ concatMap (prefix: map (hookScript prefix) (attrValues hookEvents)) (attrValues harnessScripts);
+  codingAgents = pkgs.callPackage ../../../pkgs/hindsight/coding-agents.nix { };
+  inherit (codingAgents.passthru) harnessScripts hookEvents hookScript;
 
   # Everything the client writes would otherwise land in ~/.hindsight. The
-  # path variables cover all of it at runtime (the installer's own paths and
-  # the auto-update staging dir are never used here).
+  # path variables cover all of it at runtime (see the package's envVars).
   clientEnv = {
     HINDSIGHT_CONFIG = config.sops.templates."hindsight-coding-agent.json".path;
     # The client applies the config file over these, so they only matter if it
@@ -143,6 +67,12 @@ let
   };
 in
 {
+  # The package's install check only guards the variables it lists.
+  assertions = singleton {
+    assertion = all (name: elem name codingAgents.passthru.envVars) (attrNames clientEnv);
+    message = "hindsight: the client environment sets variables hindsight-coding-agents does not list in passthru.envVars.";
+  };
+
   nunix = {
     agentHooks = mapAttrs' (
       harness: prefix: nameValuePair "hindsight-${prefix}" (hooksFor harness prefix)
