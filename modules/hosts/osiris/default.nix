@@ -3,6 +3,7 @@
   flake.modules.nixos.osiris = {
     imports = [
       ../../_legacy/hosts/osiris/configuration.nix
+      config.flake.modules.nixos.hindsight-server
       config.flake.modules.nixos.bare-metal
       config.flake.modules.nixos.server
     ];

@@ -22,7 +22,6 @@
     ./ssh.nix
     ./sops.nix
     ./timesyncd.nix
-    ./hosts.nix
     ./tz_locale.nix
     ./users.nix
   ];
