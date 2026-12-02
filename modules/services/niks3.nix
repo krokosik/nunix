@@ -1,6 +1,6 @@
 { ... }:
 {
-  flake.modules.nixos.niks3 =
+  flake.modules.nixos.niks3-server =
     {
       config,
       lib,

@@ -5,7 +5,7 @@ let
   inherit (config.flake.modules) nixos;
 in
 {
-  flake.modules.nixos.observability =
+  flake.modules.nixos.observability-stack =
     { config, ... }:
     {
       imports = [
