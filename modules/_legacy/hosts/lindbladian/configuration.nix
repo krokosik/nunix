@@ -12,7 +12,6 @@ in
   imports = [
     ./sunshine.nix
     ./build-host.nix
-    ./nix-grpc-daemon.nix
     ./dsearch.nix
     ./hindsight.nix
     inputs.nixos-hardware.nixosModules.common-cpu-intel-cpu-only
