@@ -5,7 +5,7 @@
     ./audio.nix
     ./nm-stub.nix
     inputs.self.modules.nixos.bluetooth-system
-    ../../../modules/desktop/kdeconnect.nix
+    inputs.self.modules.nixos.kdeconnect
     ./theme.nix
     ./power.nix
     ./session.nix

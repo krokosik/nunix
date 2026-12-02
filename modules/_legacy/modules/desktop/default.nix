@@ -11,7 +11,6 @@ in
     ./file-manager
     ./flatpak.nix
     ./git.nix
-    ./kdeconnect.nix
     ./network-manager.nix
     ./peripherals.nix
     ./pipewire.nix
