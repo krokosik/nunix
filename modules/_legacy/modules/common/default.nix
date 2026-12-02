@@ -8,8 +8,6 @@
     ./comma.nix
     ./env.nix
     ./dev.nix
-    ./firewall.nix
-    ./nix.nix
     ./oci-containers.nix
     ./niks3.nix
     ./options.nix
@@ -19,10 +17,7 @@
     ./run0.nix
     ./fwupd.nix
     ./smartmon.nix
-    ./ssh.nix
-    ./sops.nix
     ./timesyncd.nix
     ./tz_locale.nix
-    ./users.nix
   ];
 }
