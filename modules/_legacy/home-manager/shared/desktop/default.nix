@@ -5,7 +5,6 @@
     ./bluetooth.nix
     ./dsearch.nix
     ./ghostty.nix
-    ./hyprland
     ./neovim.nix
     ./quiet-vt.nix
     ./vscodium.nix

@@ -8,13 +8,10 @@ in
     ./bluetooth.nix
     ./brightness.nix
     ./desktop-packages.nix
-    ./dms.nix
     ./extra-users.nix
     ./file-manager
     ./flatpak.nix
     ./git.nix
-    ./hyprland.nix
-    ./greeter.nix
     ./kdeconnect.nix
     ./network-manager.nix
     ./peripherals.nix
