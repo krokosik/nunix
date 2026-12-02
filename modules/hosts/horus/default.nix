@@ -1,17 +1,70 @@
-{ config, ... }:
+{ config, inputs, ... }:
+let
+  inherit (config.flake.modules) nixos;
+in
 {
-  flake.modules.nixos.horus = {
-    imports = [
-      ../../_legacy/hosts/horus/configuration.nix
-      config.flake.modules.nixos.media-share
-      config.flake.modules.nixos.boot-limine
-      config.flake.modules.nixos.hibernation
-      config.flake.modules.nixos.bare-metal
-      config.flake.modules.nixos.desktop
-      config.flake.modules.nixos.tiling-desktop
-    ];
-    hardware.facter.reportPath = ./facter.json;
-  };
+  flake.modules.nixos.horus =
+    { config, lib, ... }:
+    let
+      inherit (lib.lists) singleton;
+    in
+    {
+      imports = [
+        inputs.nixos-hardware.nixosModules.lenovo-legion-15ach6h-nvidia
+        nixos.media-share
+        nixos.boot-limine
+        nixos.hibernation
+        nixos.bare-metal
+        nixos.desktop
+        nixos.tiling-desktop
+      ];
+      hardware = {
+        facter.reportPath = ./facter.json;
+        nvidia.branch = "latest";
+      };
+
+      mkContainers.enable = true;
+      desktop.podman.enable = true;
+
+      desktop.windows.partition = {
+        device = "/dev/disk/by-uuid/54E87E4BE87E2AFE";
+        guid = "45957aa2-3cc2-4a30-a487-ecb327670d56";
+      };
+
+      services = {
+        # COMPUTER USE ACCESSIBILITY
+        gnome.at-spi2-core.enable = true;
+      };
+
+      boot = {
+        initrd = {
+          # we don't use nvidia gpu module, as we let nixos-hardware set the configs
+          kernelModules = [
+            "nvidia"
+            "nvidia_modeset"
+            "nvidia_uvm"
+            "nvidia_drm"
+          ];
+        };
+
+        # support building for anubis
+        binfmt.emulatedSystems = singleton "aarch64-linux";
+      };
+
+      home-manager = {
+        # Machine-specific layout and apps for every user
+        sharedModules = singleton ./_apps;
+
+        users.${config.nunix.self.user}.imports = [
+          ../../_legacy/home-manager/private/desktop
+          inputs.self.modules.homeManager.rea
+          inputs.self.modules.homeManager.computer-use
+          inputs.self.modules.homeManager.agent-workspace
+        ];
+      };
+
+      system.stateVersion = "26.05";
+    };
   nunix.hosts.horus = {
     tailscale = {
       ipv4 = "100.122.167.68";
