@@ -7,6 +7,8 @@
       config.flake.modules.nixos.zfs
       config.flake.modules.nixos.server
       config.flake.modules.nixos.ingress-wireguard
+      config.flake.modules.nixos.anubis-crowdsec
+      config.flake.modules.nixos.anubis-haproxy
     ];
     hardware.facter.reportPath = ./facter.json;
   };

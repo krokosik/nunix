@@ -1,7 +1,5 @@
 {
-  imports = [
-    ./services
-  ];
+  imports = [ ];
 
   mkObservability = {
     enable = true;
