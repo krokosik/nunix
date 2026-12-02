@@ -5,7 +5,6 @@ in
 {
   imports = [
     ./aptos.nix
-    ./bluetooth.nix
     ./brightness.nix
     ./desktop-packages.nix
     ./extra-users.nix

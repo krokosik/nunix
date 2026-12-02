@@ -3,7 +3,7 @@
   imports = [
     ../common
     ./beeper.nix
-    ./bluetooth.nix
+    inputs.self.modules.homeManager.bluetooth-private
     ./browse.nix
     ./gh.nix
     ./gitea-cli.nix

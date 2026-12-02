@@ -2,7 +2,6 @@
   imports = [
     ../common
     ./apps.nix
-    ./bluetooth.nix
     ./dsearch.nix
     ./ghostty.nix
     ./neovim.nix
