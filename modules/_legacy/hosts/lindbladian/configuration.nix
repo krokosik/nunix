@@ -56,9 +56,9 @@ in
   home-manager.users.${config.nunix.self.user} = {
     imports = [
       ../../home-manager/private/desktop
-      ../../home-manager/rea.nix
-      ../../home-manager/computer-use.nix
-      ../../home-manager/agent-workspace.nix
+      inputs.self.modules.homeManager.rea
+      inputs.self.modules.homeManager.computer-use
+      inputs.self.modules.homeManager.agent-workspace
     ];
   };
 

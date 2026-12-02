@@ -17,7 +17,7 @@ in
   ];
 
   home-manager.users.${config.nunix.self.user} = {
-    imports = singleton ../../home-manager/private/common;
+    imports = singleton inputs.self.modules.homeManager.private-common;
   };
 
   mkAuthentik.google.enable = true;
