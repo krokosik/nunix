@@ -57,29 +57,84 @@ let
   # Add them back, with PyTorch's prebuilt CUDA wheels in place of the CPU
   # build, so nothing compiles CUDA. triton is swapped too: openai-whisper
   # (via markitdown) depends on it directly, and two tritons would clash.
+  cudaPython = cudaPkgs.python3.override {
+    # Swapping torch rebuilds everything above it locally. These three pull
+    # whisper, torchaudio and PyTables builds in only for their tests, which
+    # numtide already ran against the CPU torch.
+    packageOverrides =
+      _: prev:
+      {
+        torch = prev.torch-bin;
+        triton = prev.triton-bin;
+      }
+      // genAttrs [
+        "markitdown"
+        "pdfplumber"
+        "sentence-transformers"
+      ] (name: prev.${name}.overridePythonAttrs { doCheck = false; });
+  };
+
   package =
     (cudaPkgs.callPackage "${llmAgents}/packages/hindsight/package.nix" {
       flake = llmAgents;
-      python3 = cudaPkgs.python3.override {
-        # Swapping torch rebuilds everything above it locally. These three
-        # pull whisper, torchaudio and PyTables builds in only for their
-        # tests, which numtide already ran against the CPU torch.
-        packageOverrides =
-          _: prev:
-          {
-            torch = prev.torch-bin;
-            triton = prev.triton-bin;
-          }
-          // genAttrs [
-            "markitdown"
-            "pdfplumber"
-            "sentence-transformers"
-          ] (name: prev.${name}.overridePythonAttrs { doCheck = false; });
-      };
+      python3 = cudaPython;
     }).overridePythonAttrs
       (old: {
         dependencies = old.dependencies ++ old.optional-dependencies.local-ml;
       });
+
+  # hs-decide-1-flash, Hindsight's 0.8B decision model, answers the yes/no and
+  # multiple-choice steps of consolidation, reflect and page refreshes in one
+  # pass instead of an LLM call. The serving package ships inside the model
+  # repository; the server downloads the weights of the same revision.
+  decisionRevision = "75ac8fbc27d29b4a10a0dedc84ccfce9e71cc7f7";
+  decisionPort = 8890;
+  decisionServer = cudaPython.pkgs.callPackage (
+    {
+      buildPythonPackage,
+      fastapi,
+      fetchgit,
+      huggingface-hub,
+      numpy,
+      pillow,
+      pydantic,
+      setuptools,
+      torch,
+      transformers,
+      uvicorn,
+    }:
+    buildPythonPackage {
+      pname = "hindsight-decision";
+      version = "0.6.0";
+      pyproject = true;
+
+      # Hugging Face's git server refuses partial clones, so no sparse
+      # checkout. Without LFS the weights stay small pointer files.
+      src = "${
+        fetchgit {
+          url = "https://huggingface.co/hindsight-ai/hs-decide-1-flash";
+          rev = decisionRevision;
+          hash = "sha256-HvSBw0JVwic6wwDCxAJeUMP7tS9WEPCAcamLD4iPTJ0=";
+        }
+      }/serving";
+
+      build-system = singleton setuptools;
+      # The core package plus its `server` extra, for the Transformers engine.
+      dependencies = [
+        fastapi
+        huggingface-hub
+        numpy
+        pillow
+        pydantic
+        torch
+        transformers
+        uvicorn
+      ];
+
+      pythonImportsCheck = singleton "hindsight_decision";
+      meta.mainProgram = "hindsight-decision";
+    }
+  ) { };
 
   db = hindsight.database;
   databaseAddress = hosts.${hindsight.databaseHost}.tailscale.ipv4;
@@ -130,16 +185,32 @@ let
     UMask = "0077";
   };
 
-  # The API and the worker both embed and rerank on the GPU and call the LLM.
+  # The API and the worker both embed and rerank on the GPU, call the LLM and
+  # ask the decision model.
   engineUnit = unitBase // {
+    after = unitBase.after ++ singleton "hindsight-decision.service";
+    wants = unitBase.wants ++ singleton "hindsight-decision.service";
     # The claude-code provider drives the `claude` CLI through the Agent SDK.
     path = singleton llmAgents.packages.${system}.claude-code;
   };
 
   engineEnvironment = {
     HINDSIGHT_API_LLM_PROVIDER = "claude-code";
+    # Upstream defaults to Sonnet. Haiku ranks near the top of Hindsight's own
+    # all-operations benchmark (Sonnet isn't benchmarked) at far less quota.
+    HINDSIGHT_API_LLM_MODEL = "claude-haiku-5-5";
     HINDSIGHT_API_EMBEDDINGS_PROVIDER = "local";
+    # Multilingual with an 8k context, instead of the English-only, 512-token
+    # bge-small default. Changing it needs a one-off hindsight-reembed run.
+    HINDSIGHT_API_EMBEDDINGS_LOCAL_MODEL = "hindsight-ai/hs-embed-1";
     HINDSIGHT_API_RERANKER_PROVIDER = "local";
+    # The local decision server speaks the same System One API as Hindsight
+    # Inference. It listens on loopback without a key, because its CLI takes
+    # the key only as an argument, which every local user could read; the
+    # client refuses an empty key, hence the placeholder.
+    HINDSIGHT_API_DECISION_MODEL_PROVIDER = "hindsight";
+    HINDSIGHT_API_DECISION_MODEL_BASE_URL = "http://127.0.0.1:${toString decisionPort}";
+    HINDSIGHT_API_DECISION_MODEL_API_KEY = "local";
     HINDSIGHT_API_TENANT_EXTENSION = "hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension";
     # Models download here on first start.
     HF_HOME = "/var/lib/hindsight/huggingface";
@@ -265,6 +336,44 @@ in
             ${getExe' config.systemd.package "systemctl"} restart hindsight-worker.service
           fi
         '';
+      };
+
+      # The decision model on the GPU, through the Transformers engine; vLLM
+      # would add a second CUDA stack for a 0.8B model.
+      hindsight-decision = {
+        description = "Hindsight decision model (hs-decide-1-flash)";
+        after = singleton "network-online.target";
+        wants = singleton "network-online.target";
+        wantedBy = singleton "multi-user.target";
+
+        environment = {
+          # The weights download here on first start.
+          HF_HOME = "/var/lib/hindsight-decision/huggingface";
+          HOME = "/var/lib/hindsight-decision";
+        };
+
+        serviceConfig = serviceBase // {
+          ExecStart = "${getExe decisionServer} serve hindsight-ai/hs-decide-1-flash --engine transformers --revision ${decisionRevision} --host 127.0.0.1 --port ${toString decisionPort}";
+          StateDirectory = "hindsight-decision";
+        };
+      };
+
+      # One-off, after changing HINDSIGHT_API_EMBEDDINGS_*: rewrites every
+      # stored vector with the new model while recall keeps working, then lifts
+      # the write guard, as the servers already run the new model.
+      # Start it by hand: `run0 systemctl start hindsight-reembed`.
+      hindsight-reembed = engineUnit // {
+        description = "Re-embed Hindsight memories with the configured model";
+        wantedBy = [ ];
+        environment = engineEnvironment;
+        serviceConfig = engineService // {
+          Type = "oneshot";
+          Restart = "no";
+          ExecStart = [
+            "${getExe' package "hindsight-admin"} reembed --all-schemas"
+            "${getExe' package "hindsight-admin"} reembed --finish"
+          ];
+        };
       };
 
       # Web UI, reached through Traefik and authentik on the database host.
