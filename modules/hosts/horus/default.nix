@@ -3,6 +3,8 @@
   flake.modules.nixos.horus = {
     imports = [
       ../../_legacy/hosts/horus/configuration.nix
+      config.flake.modules.nixos.boot-limine
+      config.flake.modules.nixos.hibernation
       config.flake.modules.nixos.bare-metal
       config.flake.modules.nixos.desktop
       config.flake.modules.nixos.tiling-desktop

@@ -1,8 +1,6 @@
 {
   imports = [
     ./services
-    ../../modules/boot.nix
-    ../../modules/zfs.nix
   ];
 
   mkObservability = {

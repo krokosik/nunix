@@ -12,10 +12,8 @@ in
   imports = [
     ./services
     ./tv
-    ../../modules/boot.nix
     ../../modules/btop-intel-gpu.nix
     ../../modules/intel-gpu.nix
-    ../../modules/zfs.nix
     inputs.nixos-hardware.nixosModules.common-pc-ssd
     inputs.nixflix.nixosModules.default
     inputs.niks3.nixosModules.default

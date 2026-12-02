@@ -3,6 +3,8 @@
   flake.modules.nixos.anubis = {
     imports = [
       ../../_legacy/hosts/anubis/configuration.nix
+      config.flake.modules.nixos.boot
+      config.flake.modules.nixos.zfs
       config.flake.modules.nixos.server
       config.flake.modules.nixos.ingress-wireguard
     ];
