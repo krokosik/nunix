@@ -2,7 +2,6 @@
 {
   flake.modules.nixos.anubis = {
     imports = [
-      ../../_legacy/hosts/anubis/configuration.nix
       config.flake.modules.nixos.boot
       config.flake.modules.nixos.zfs
       config.flake.modules.nixos.server
@@ -11,6 +10,31 @@
       config.flake.modules.nixos.anubis-haproxy
     ];
     hardware.facter.reportPath = ./facter.json;
+
+    mkObservability = {
+      enable = true;
+      monitoredUnits = [
+        "vmagent.service"
+        "vlagent.service"
+        "systemd-journal-upload.service"
+      ];
+    };
+
+    networking = {
+      hostId = "98165cf2"; # head --bytes=4 /dev/urandom | od --address-radix=none --format=x4
+      useNetworkd = true;
+    };
+
+    mkIngressWireguard = {
+      enable = true;
+      role = "edge";
+      peerPublicKey = "luBECxE+b9Wuck66WXQdwzfRzUvlHqu8/goArANV+HU=";
+    };
+
+    # SWAP (ZRAM)
+    zramSwap.enable = true;
+
+    system.stateVersion = "26.05";
   };
   nunix.hosts.anubis = {
     tailscale = {
