@@ -3,6 +3,8 @@
   flake.modules.nixos.osiris = {
     imports = [
       ../../_legacy/hosts/osiris/configuration.nix
+      config.flake.modules.nixos.btop-intel-gpu
+      config.flake.modules.nixos.intel-gpu
       config.flake.modules.nixos.boot
       config.flake.modules.nixos.zfs
       config.flake.modules.nixos.hindsight-server

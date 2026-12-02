@@ -3,6 +3,8 @@
   flake.modules.nixos.isis = {
     imports = [
       ../../_legacy/hosts/isis/configuration.nix
+      config.flake.modules.nixos.media-share
+      config.flake.modules.nixos.btop-intel-gpu
       config.flake.modules.nixos.boot-limine
       config.flake.modules.nixos.hibernation
       config.flake.modules.nixos.bare-metal

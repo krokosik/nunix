@@ -13,8 +13,6 @@ in
     ./tablet-mode.nix
     ./tablet-plugins.nix
     inputs.nixos-hardware.nixosModules.microsoft-surface-pro-intel
-    ../../modules/btop-intel-gpu.nix
-    ../../modules/media-share.nix
   ];
 
   hardware = {

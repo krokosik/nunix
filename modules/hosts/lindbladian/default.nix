@@ -3,6 +3,7 @@
   flake.modules.nixos.lindbladian = {
     imports = [
       ../../_legacy/hosts/lindbladian/configuration.nix
+      config.flake.modules.nixos.mathematica
       config.flake.modules.nixos.boot-limine
       config.flake.modules.nixos.hindsight-worker
       config.flake.modules.nixos.bare-metal
