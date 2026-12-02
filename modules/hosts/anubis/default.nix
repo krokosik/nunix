@@ -4,6 +4,7 @@
     imports = [
       ../../_legacy/hosts/anubis/configuration.nix
       config.flake.modules.nixos.server
+      config.flake.modules.nixos.ingress-wireguard
     ];
     hardware.facter.reportPath = ./facter.json;
   };

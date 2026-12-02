@@ -1,10 +1,16 @@
 { config, ... }:
 {
   flake.modules.nixos.server = {
-    imports = [
-      config.flake.modules.nixos.common
-      config.flake.modules.nixos.builder-cache
-      ../_legacy/modules/server
+    imports = with config.flake.modules.nixos; [
+      common
+      builder-cache
+      locate
+      msmtp
+      neovim
+      server-run0
+      sshd
+      server-tailscale
+      server-git
     ];
   };
 }

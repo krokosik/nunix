@@ -6,6 +6,7 @@
       config.flake.modules.nixos.hindsight-server
       config.flake.modules.nixos.bare-metal
       config.flake.modules.nixos.server
+      config.flake.modules.nixos.ingress-wireguard
     ];
     hardware.facter.reportPath = ./facter.json;
   };
