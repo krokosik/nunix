@@ -1,6 +1,6 @@
 # Surface tablet mode
 
-`../tablet-mode.nix` is imported only by `isis`. The primary user's graphical
+`../tablet-mode.nix` (the `tablet-mode` aspect) is imported only by `isis`. The primary user's graphical
 session runs `surface-tablet-mode.service`. It discovers the Surface KIP switch
 by its evdev name and `EV_SW/SW_TABLET_MODE` capability. It reads `EVIOCGSW` at
 startup and after input wakeups, with periodic reconciliation for dropped events,
