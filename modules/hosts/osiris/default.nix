@@ -19,6 +19,15 @@
       config.flake.modules.nixos.storage-backups
       config.flake.modules.nixos.garage
       config.flake.modules.nixos.niks3
+      config.flake.modules.nixos.actualbudget
+      config.flake.modules.nixos.bentopdf
+      config.flake.modules.nixos.convertx
+      config.flake.modules.nixos.homepage
+      config.flake.modules.nixos.immich
+      config.flake.modules.nixos.livesync
+      config.flake.modules.nixos.nixflix
+      config.flake.modules.nixos.psitransfer
+      config.flake.modules.nixos.splitpro
       config.flake.modules.nixos.hindsight-server
       config.flake.modules.nixos.bare-metal
       config.flake.modules.nixos.server
