@@ -1,11 +1,4 @@
+{ inputs, ... }:
 {
-  imports = [
-    ../common
-    ./apps.nix
-    ./ghostty.nix
-    ./neovim.nix
-    ./quiet-vt.nix
-    ./vscodium.nix
-    ./zen.nix
-  ];
+  imports = [ inputs.self.modules.homeManager.shared-desktop ];
 }

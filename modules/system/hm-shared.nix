@@ -14,4 +14,26 @@ in
     hm.starship
     hm.xdg
   ];
+
+  flake.modules.homeManager.shared-desktop.imports = [
+    hm.desktop-apps
+    hm.ghostty
+    hm.neovim
+    hm.quiet-vt
+    hm.vscodium
+    hm.zen
+  ];
+
+  flake.modules.homeManager.private-desktop.imports = [
+    hm.private-common
+    hm.beeper
+    hm.bluetooth-private
+    hm.browse
+    hm.gh
+    hm.gitea-cli
+    hm.hindsight
+    hm.restic
+    hm.syncthing
+    hm.zotero
+  ];
 }
