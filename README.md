@@ -115,7 +115,7 @@ to confirm the chosen path. Wrapper tests run with `bash tests/voxtype-fallback.
 ### PostgreSQL major-version upgrades
 
 `services.postgresql.package` is pinned to a specific major
-(`postgresql_17` at time of writing) in `modules/_legacy/hosts/osiris/services/postgresql.nix` so
+(`postgresql_17` at time of writing) in `modules/services/postgresql.nix` so
 that a rebuild never dumps and restores the cluster without warning. Major
 upgrades are a manual operation, following the canonical NixOS recipe:
 
@@ -131,14 +131,14 @@ this repo, rebuild, and verify before deleting the old data directory.
 To avoid Nix bloat and having to repeat the same service configuration across multiple services,
 helper options should exist in `modules/_legacy/modules/common/oci-containers.nix` and shared services like Postgres, Traefik
 or Authentik. If the helper options are insufficient for a service, it should be expanded to cover
-the additional use case. A reference implementation is in `modules/_legacy/hosts/osiris/services/splitpro.nix` which
-connects to Postgres in `modules/_legacy/hosts/osiris/services/postgresql.nix`, Traefik in `modules/_legacy/hosts/osiris/services/traefik.nix`,
+the additional use case. A reference implementation is in `modules/services/splitpro.nix` which
+connects to Postgres in `modules/services/postgresql.nix`, Traefik in `modules/services/traefik/traefik.nix`,
 and uses the helper options in `modules/_legacy/modules/common/oci-containers.nix`. SplitPro also
 registers its OIDC provider via `mkAuthentik.oidcApps.splitpro`.
 
 ## Authentik (SSO)
 
-`modules/_legacy/hosts/osiris/services/authentik.nix` deploys Authentik as native systemd units via
+`modules/services/authentik/authentik.nix` deploys Authentik as native systemd units via
 the [`nix-community/authentik-nix`](https://github.com/nix-community/authentik-nix)
 flake input — *not* containers. The module's `services.authentik` runs three
 units (`authentik`, `authentik-worker`, `authentik-migrate`) under

@@ -4,7 +4,7 @@
 `mkObservabilityServices.<name>` declarations. `osiris` and `anubis` are enrolled
 via `mkObservability.enable` in their host configurations; desktops are not
 enrolled. Central storage, alerting, ingress, and Grafana live under
-`modules/_legacy/hosts/osiris/services/observability/`.
+`modules/services/observability/`.
 
 | Component | Location | Responsibility |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ Metric rules from service modules are collected by the `osiris` vmalert module.
 Log rules use the same alert fields plus `interval = "5m"`; their groups use
 `type = "vlogs"`, and `interval` determines the default LogsQL look-back
 window. Shared host rules are explicitly registered in
-`modules/_legacy/hosts/osiris/services/observability/rules.nix`.
+`modules/services/observability/rules.nix`.
 **Separately evaluated hosts cannot contribute rules to `osiris` implicitly**:
 rules for remote hosts must be shared as reusable Nix definitions and imported
 by the central configuration. Keep application-native event detection in the

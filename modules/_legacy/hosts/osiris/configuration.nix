@@ -10,7 +10,6 @@ let
 in
 {
   imports = [
-    ./services
     ./tv
     inputs.nixos-hardware.nixosModules.common-pc-ssd
     inputs.nixflix.nixosModules.default
