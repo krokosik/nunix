@@ -64,7 +64,7 @@ in
       stylix.image = mkForce ../../../wallpapers/wallpaper_thz.jpg;
 
       home-manager.users.${config.nunix.self.user}.imports = [
-        ../../_legacy/home-manager/private/desktop
+        inputs.self.modules.homeManager.private-desktop
         inputs.self.modules.homeManager.rea
         inputs.self.modules.homeManager.computer-use
         inputs.self.modules.homeManager.agent-workspace

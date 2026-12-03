@@ -20,7 +20,8 @@
       config.flake.modules.nixos.ssh
       config.flake.modules.nixos.users
       config.flake.modules.nixos.nix
-      ../_legacy/modules/common
+      config.flake.modules.nixos.home-manager
+      config.flake.modules.nixos.fwupd
     ];
   };
 }

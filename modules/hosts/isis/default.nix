@@ -38,7 +38,7 @@ in
       };
 
       home-manager.users.${config.nunix.self.user}.imports =
-        singleton ../../_legacy/home-manager/private/desktop;
+        singleton inputs.self.modules.homeManager.private-desktop;
 
       system.stateVersion = "26.05";
     };

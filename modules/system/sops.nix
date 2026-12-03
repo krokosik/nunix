@@ -11,6 +11,8 @@
       inherit (lib.lists) singleton;
     in
     {
+      imports = [ inputs.sops-nix.nixosModules.sops ];
+
       # The root-only host identity decrypts per-host system secrets.
       sops = {
         age = {

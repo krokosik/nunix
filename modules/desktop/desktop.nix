@@ -32,7 +32,7 @@
       ];
 
       # Every user on a desktop host gets the shared desktop environment
-      home-manager.sharedModules = lib.singleton ../_legacy/home-manager/shared/desktop;
+      home-manager.sharedModules = lib.singleton config.flake.modules.homeManager.shared-desktop;
 
       services = {
         accounts-daemon.enable = true;
