@@ -458,7 +458,6 @@
 
               if [ -n "$PORT" ]; then
                 echo "Successfully mapped ProtonVPN port: $PORT"
-                
                 # 5. Push the new port to qBittorrent using the session cookie
                 ${curlExe} --silent --cookie /tmp/qbit_cookie.txt --request POST "$QBIT_URL/api/v2/app/setPreferences" \
                   --data "json={\"listen_port\": $PORT}"
