@@ -9,7 +9,8 @@
     let
       inherit (lib.attrsets) attrNames;
       inherit (lib.lists) singleton;
-      inherit (lib.strings) hasPrefix removePrefix;
+      inherit (lib.hm.dag) entryBetween;
+      inherit (lib.strings) escapeShellArg hasPrefix removePrefix;
       vscode-extensions = pkgs.nix-vscode-extensions.vscode-marketplace-release;
       open-vsx = pkgs.nix-vscode-extensions.open-vsx-release;
       vscode-extensions-universal = pkgs.nix-vscode-extensions.vscode-marketplace-release-universal;
@@ -346,6 +347,17 @@
         target = "${dataFolder}/extensions";
         recursive = true;
       };
+
+      # Recursive home.file linking cannot traverse the previous store symlink.
+      # Unlink only that legacy directory; preserve real, writable directories.
+      home.activation.migrateCodiumExtensions =
+        entryBetween (singleton "linkGeneration") (singleton "writeBoundary")
+          /* bash */ ''
+            extensions=${escapeShellArg "${config.xdg.dataHome}/codium/extensions"}
+            if [[ -L "$extensions" && "$( ${pkgs.coreutils}/bin/readlink -- "$extensions" )" == /nix/store/* ]]; then
+              run ${pkgs.coreutils}/bin/rm -- "$extensions"
+            fi
+          '';
 
       stylix.targets.vscodium.profileNames = attrNames profiles;
     };
