@@ -26,7 +26,6 @@ import os
 import re
 import secrets
 import shutil
-import socket
 import subprocess
 import sys
 from contextlib import contextmanager
@@ -139,14 +138,28 @@ def require_file(file: str) -> None:
 # INVENTORY
 
 
-def inventory() -> dict:
-    apply = (
-        "n: { inherit (n.grpcStore) host trustedHosts; domain = n.tailnetDomain;"
-        " tailscale = n.hosts.${n.grpcStore.host}.tailscale;"
-        " hindsight = { inherit (n.hindsight) host databaseHost; }; }"
-    )
-    attr = f".#nixosConfigurations.{socket.gethostname()}.config.nunix"
-    return json.loads(run("nix", "eval", "--json", attr, "--apply", apply, cwd=NUNIX))
+def grpc_inventory() -> dict:
+    return json.loads(run("nix", "eval", "--json", ".#nunix.grpcStore", cwd=NUNIX))
+
+
+def grpc_store_inventory() -> dict:
+    inventory = grpc_inventory()
+    builders = inventory["builders"]
+    if not builders:
+        raise Abort("no nix-grpc-store builder is registered in nunix.builders")
+    if len(builders) != 1:
+        raise Abort(f"expected exactly one nix-grpc-store builder, found {sorted(builders)}; refusing to choose")
+    host, builder = next(iter(builders.items()))
+    return {
+        "host": host,
+        "trustedHosts": builder["trustedClients"],
+        "domain": inventory["domain"],
+        "tailscale": builder["tailscale"],
+    }
+
+
+def hindsight_inventory() -> dict:
+    return json.loads(run("nix", "eval", "--json", ".#nunix.hindsight", cwd=NUNIX))
 
 
 # CERTIFICATES
@@ -223,7 +236,7 @@ def oidc(app: str, host: str) -> None:
 
 
 def grpc_init() -> None:
-    nunix = inventory()
+    nunix = grpc_store_inventory()
     daemon = nunix["host"]
     # Only the servers and admin can decrypt server/secrets.yaml
     daemon_file, server_file = f"{daemon}/secrets.yaml", "server/secrets.yaml"
@@ -256,9 +269,9 @@ def grpc_init() -> None:
 
 
 def grpc_cert(host: str) -> None:
-    nunix = inventory()
+    nunix = grpc_store_inventory()
     if host not in nunix["trustedHosts"]:
-        raise Abort(f"{host} is not in nunix.grpcStore.trustedHosts")
+        raise Abort(f"{host} is not a trusted client of the registered nix-grpc-store builder")
     file = f"{host}/secrets.yaml"
     require_file(file)
     if lookup(decrypt(file), "nix-grpc-store", "tls_key") is not None:
@@ -275,7 +288,7 @@ def grpc_cert(host: str) -> None:
 
 
 def hindsight() -> None:
-    nunix = inventory()["hindsight"]
+    nunix = hindsight_inventory()
     # The API host holds every server secret; the database host only the role
     # password; every desktop decrypts the client key from common/home.yaml.
     api_file, db_file, home_file = f"{nunix['host']}/secrets.yaml", f"{nunix['databaseHost']}/secrets.yaml", "common/home.yaml"

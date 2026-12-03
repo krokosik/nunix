@@ -5,7 +5,9 @@ let
   inherit (lib.options) mkOption;
   inherit (lib.types)
     attrsOf
+    lazyAttrsOf
     nullOr
+    raw
     str
     submodule
     ;
@@ -45,6 +47,12 @@ let
   };
 in
 {
+  options.flake.nunix = mkOption {
+    type = lazyAttrsOf raw;
+    default = { };
+    description = "Fleet inventory outputs for provisioning tools.";
+  };
+
   options.nunix = {
     hosts = mkOption {
       type = attrsOf hostType;

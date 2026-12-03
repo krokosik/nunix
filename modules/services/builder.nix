@@ -251,6 +251,16 @@ in
     description = "Hosts that run nix-grpc-daemon, by inventory name.";
   };
 
+  # Provisioning view of the shared store registry. Keep it at the flake level
+  # beside its source registry so callers do not depend on host module options.
+  config.flake.nunix.grpcStore = {
+    domain = flakeConfig.nunix.tailnetDomain;
+    builders = mapAttrs (host: builder: {
+      inherit (builder) trustedClients;
+      tailscale = flakeConfig.nunix.hosts.${host}.tailscale;
+    }) flakeConfig.nunix.builders;
+  };
+
   # Collector: every registered builder gets the daemon
   config.flake.modules.nixos = lib.mkMerge [
     (mapAttrs (_: _: {

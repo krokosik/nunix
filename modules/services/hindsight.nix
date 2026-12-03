@@ -3,7 +3,7 @@
 # (hindsight-worker), and hindsight is the coding-agent client. Keeping the
 # banks in the osiris cluster puts them under the nightly postgresqlBackup
 # dumps.
-{ inputs, ... }:
+{ config, inputs, ... }:
 let
   hindsight = {
     # Inventory host that runs the API, next to its GPU for embeddings.
@@ -18,8 +18,12 @@ let
   };
 in
 {
+  config.flake.nunix.hindsight = {
+    inherit (hindsight) host databaseHost;
+  };
+
   # Database, Traefik route and authentik app; imported by the database host.
-  flake.modules.nixos.hindsight-server =
+  config.flake.modules.nixos.hindsight-server =
     { config, lib, ... }:
     let
       inherit (lib.lists) singleton;
@@ -83,7 +87,7 @@ in
     };
 
   # API, worker, watchdog and web UI on the GPU host.
-  flake.modules.nixos.hindsight-worker =
+  config.flake.modules.nixos.hindsight-worker =
     {
       config,
       lib,
@@ -382,7 +386,7 @@ in
     };
 
   # Coding-agent hooks and MCP server against the shared API.
-  flake.modules.homeManager.hindsight =
+  config.flake.modules.homeManager.hindsight =
     {
       config,
       lib,
