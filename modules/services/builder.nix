@@ -144,6 +144,7 @@ let
       let
         inherit (config.networking) hostName;
         builders = flakeConfig.nunix.builders;
+        trustedBuilders = lib.filterAttrs (_: builder: elem hostName builder.trustedClients) builders;
         etcPath = name: "/etc/${config.environment.etc.${name}.target}";
         daemonUrl = h: "grpc://${config.nunix.hosts.${h}.tailscale.ipv4}:${toString builders.${h}.port}";
 
@@ -168,7 +169,7 @@ let
             protocol = null;
             inherit (s) system maxJobs supportedFeatures;
           }) builders.${h}.systems
-        ) (lib.attrNames builders);
+        ) (lib.attrNames trustedBuilders);
       in
       {
         imports = singleton "${inputs.nix-grpc-store}/nixos/client.nix";
@@ -195,7 +196,7 @@ let
             settings = {
               builders-use-substitutes = true;
               # Substitute completed outputs before realising their build inputs.
-              substituters = map storeUrl (lib.attrNames builders);
+              substituters = map storeUrl (lib.attrNames trustedBuilders);
               trusted-public-keys = singleton (fileContents "${certDir}/signing-key.pub");
             };
           };
