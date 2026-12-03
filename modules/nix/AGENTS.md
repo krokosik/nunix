@@ -2,15 +2,12 @@
 
 Flake plumbing. Nothing here configures a machine.
 
-## Files
+## Flake plumbing
 
-- `flake-parts.nix`: `systems` (x86_64-linux, aarch64-linux), imports
-  `flake-parts.flakeModules.modules` (provides `flake.modules.<class>.<name>`) and defines
-  `flake.lib.mkNixos <system> <name>`.
-- `dev.nix`: `perSystem` formatter (`nixfmt-tree`) and `devShells.default`
-  (deploy-rs, nixfmt, nixd, nh, nix-prefetch, just, git, openssl).
-- `deploy.nix` + `_deploy.nix`: `flake.deploy` (deploy-rs nodes `anubis` and `osiris`) and the deploy checks.
-- `rescue-iso.nix` + `_iso/rescue.nix`: `packages.x86_64-linux.rescue-iso`.
+The flake-parts setup declares supported systems, exposes aspect modules and
+defines `flake.lib.mkNixos`. The per-system configuration provides the
+formatter and development shell. Deploy-rs configuration defines deployment
+nodes and checks. Rescue ISO configuration exposes the x86_64 image package.
 
 ## mkNixos
 

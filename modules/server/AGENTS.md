@@ -2,16 +2,13 @@
 
 Aspects for servers (osiris, anubis).
 
-## Aspects
+## Composition
 
-- `server.nix`: the `nixos.server` base. Imports `common`, `builder-cache` (read-only substituter
-  from the builder daemon), `locate`, `msmtp`, `neovim`, `server-run0`, `sshd`, `server-tailscale`, `server-git`.
-  Add a feature for all servers by importing it here.
-- `tailscale.nix` (`server-tailscale`): shared tailscale plus `--ssh` and `tag:server`, CrowdSec tailnet whitelist.
-- `sshd.nix`, `run0.nix`, `msmtp.nix`, `locate.nix`, `neovim.nix`, `git.nix`: small server defaults
-  (`git.nix` also has a Home Manager `server-git`).
-- `ingress-wireguard.nix` (`ingress-wireguard`): public ingress tunnel, below. Imported per host
-  (osiris and anubis), configured through `mkIngressWireguard`.
+- The `nixos.server` base composes common server features, including the
+  read-only builder cache, SSH, Tailscale SSH and shared administration tools.
+  Add a feature for all servers through this base.
+- Public ingress WireGuard is opt-in per host through `mkIngressWireguard`;
+  operational details follow below.
 
 ## Adding an aspect
 

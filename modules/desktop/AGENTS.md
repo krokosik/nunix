@@ -2,27 +2,19 @@
 
 Aspects for graphical machines (horus, isis, lindbladian) and a few reused by osiris's TV.
 
-## Aspects
+## Composition
 
-- `desktop.nix`: the `nixos.desktop` base. Imports `common`, `builder-client`, bluetooth,
-  kdeconnect, dsearch, apps, network-manager, pipewire, plymouth, podman, samba-mounts, theme,
-  tlp, voxtype, windows-partition, wine, localsend and more, and pushes the Home Manager
-  `shared-desktop` aggregate (`system/hm-shared.nix`) to every user. Add a feature for all
-  desktops by importing it here.
-- `tiling-desktop/`: Hyprland, DankMaterialShell and the dms greeter.
-  `default.nix` pushes `homeManager.tiling-desktop` (`home.nix`, config in `_home/`) to users.
-  `hyprland.nix`, `dms.nix`, `greeter.nix` also contribute to `nixos.tiling-desktop`
-  (intentional collector).
-- `workstation.nix`: `nunix.workstations` registry. A host adds one line
-  `nunix.workstations.<h> = { };`; that registers it as a remote builder (`nunix.builders`) and adds
-  `cad` and `voxtype-server` to the host aspect. Override builder settings via `.builder`.
-- `tablet-mode.nix` + `tablet-plugins.nix` + `_tablet-mode/`: Surface tablet mode (isis only).
-  Both files contribute to `nixos.tablet-mode` (intentional collector). See `_tablet-mode/README.md`.
-- `bluetooth.nix`: `bluetooth-system` (stack and Blueman only, used by osiris TV), `bluetooth`
-  (system plus the shared autoconnect plugin), HM `bluetooth-private` (primary user's device list, in `private-desktop`).
-- `localsend.nix`: LocalSend with the firewall opened; imported by `desktop`, so enabled on all desktops.
-- Others: `kdeconnect`, `brightness`, `earlyoom`, `extra-users`, `file-manager*`, `keyd`, `logid`, `samba-mounts`,
-  `windows-partition`, `theme` (stylix), `tlp`, `plymouth`, `desktop-apps` and `quiet-vt` (HM).
+- The `nixos.desktop` base imports common graphical features and distributes
+  `shared-desktop` to all desktop users. Add a feature for all desktops there.
+- `tiling-desktop` combines the desktop environment's NixOS and Home Manager
+  configuration as an intentional collector.
+- The workstation registry uses `nunix.workstations`. A host adds
+  `nunix.workstations.<h> = { };` to register as a remote builder (`nunix.builders`)
+  and add `cad` and `voxtype-server` to its aspect. Override builder settings via `.builder`.
+- Tablet mode is an intentional collector used on isis; its implementation notes
+  are in `_tablet-mode/README.md`.
+- Bluetooth exposes system, desktop and primary-user pieces. The system-only
+  variant is used by osiris TV; desktop features are imported by the desktop base.
 
 ## Swapping the desktop environment
 
@@ -31,10 +23,11 @@ To move a host to another DE, add a new aspect (for example `nixos.gnome-desktop
 `home-manager.sharedModules` the way `tiling-desktop/default.nix` does) and replace that import.
 Keep DE-specific config out of `desktop.nix`.
 
-## Adding an aspect
+## Adding a feature
 
-Grep for the name, create `desktop/<name>.nix`, and import it from `desktop.nix` (all desktops)
-or from one host. Use `home-manager.sharedModules` for Home Manager parts that every user needs.
+Search for the aspect name to avoid collisions, define it in the desktop area,
+and import it from the desktop base or one host. Use
+`home-manager.sharedModules` for Home Manager parts every user needs.
 
 ## Desktop Samba shares
 

@@ -17,12 +17,11 @@ Base aspects shared by many hosts. Every host gets `common` through `desktop` or
   (primary user on desktops: imports `private-common` plus beeper, browse, gh, hindsight, restic, ...).
 - `private-common.nix`: primary user on every host: `home-base`, `git`, `agent-skill-packages`, `slop`, `mcp`.
   This is how `agent-skills` and `agent-hooks` reach the user (see `modules/apps/ai/AGENTS.md`).
-- `home-base.nix`, `home-manager-base.nix`, `xdg.nix`, `home-declutter.nix`: Home Manager basics.
-- Hardware and boot: `bare-metal` (fwupd etc.), `boot`, `boot-limine`, `zfs`, `intel-gpu`, `btop-intel-gpu`,
-  `hibernation`, `disko` (module only), `media-share` (NFS client for the LAN library).
-- Policy and services: `users` (`extraUsers` option), `sops`, `ssh`, `firewall`, `nix`, `run0`, `tailscale`,
-  `observability` (per-host monitoring options, see `modules/services/observability/AGENTS.md`),
-  `oci-containers` (`mkContainers`, `mkContainerServices`), `niks3` (upload client).
+- Home Manager basics cover shared home setup, XDG paths and narrowly scoped decluttering.
+- Hardware and boot aspects include `bare-metal`, `boot`, `boot-limine`, `zfs`, `intel-gpu`, `btop-intel-gpu`, `hibernation`, `disko` and `media-share`.
+- Policy and shared service aspects include `users`, `sops`, `ssh`, `firewall`, `nix`, `run0`, `tailscale`, `observability`, `oci-containers` and `niks3`.
+- Host composition selects the aspects that apply to each host.
+- Per-host monitoring options are documented in `modules/services/observability/AGENTS.md`.
 
 ## Adding an aspect
 
@@ -43,12 +42,14 @@ Defined, evaluated nowhere. Import them from a host when needed; verified with g
 
 ## Home directory declutter (`home-declutter`)
 
-`home-declutter.nix` keeps `$HOME` clean via XDG paths, env variables and wrappers
-(PSQL history, wget HSTS, nvidia settings, AWS, ...). `HOME-CLUTTER.md` in this directory is the
-log of every attempted fix per path (findings, tests, rollback, next step). The `home-gardener`
-agent (`.opencode/agents/home-gardener.md`) maintains it: read the target's entry before
-researching, record results, and do not repeat failed attempts without new evidence. The module itself
-is a fallback, primary xdg fixes should be applied in the module with an aspect of a given program.
+`home-declutter.nix` is only for home-directory clutter fixes for applications
+that do not have their own aspect in this configuration. When an app aspect
+exists, implement its XDG paths and environment in that aspect instead. The
+`HOME-CLUTTER.md` log records each attempt by path, including findings, tests,
+rollback and next steps. The `home-gardener` agent maintains it: read the
+relevant entry before researching, record results, and do not repeat failed
+attempts without new evidence. Profile applications for XDG compliance and
+verify the resulting paths before choosing a mitigation.
 
 ## Gotchas
 

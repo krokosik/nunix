@@ -1,19 +1,18 @@
 # modules/apps
 
-One aspect per application. Most are Home Manager aspects (`flake.modules.homeManager.<app>`); a few
-are NixOS aspects (`aptos`, `cad`, `desktop-packages`, `flatpak`, `mathematica`, `podman`, `voxtype`, `wine`).
-Agent tooling lives in `ai/` (see `ai/AGENTS.md`).
+Applications are defined as aspects, mostly for Home Manager; some configure
+NixOS. Agent tooling is covered in `ai/AGENTS.md`.
 
 ## Where an app gets imported
 
 An app aspect does nothing until something imports it. Pick the owner by audience:
 
-- All users on every host: `shared-common` in `modules/system/hm-shared.nix` (btop, fastfetch, fish, git-common, starship, xdg).
-- All desktop users: `shared-desktop` (ghostty, neovim, vscodium, zen, desktop-apps).
-- Primary user on desktops: `private-desktop` (beeper, browse, gh, gitea-cli, restic, syncthing, zotero, hindsight).
-- Primary user on every host: `private-common` (git, agent skills, slop, mcp).
-- NixOS apps: imported by `modules/desktop/desktop.nix` (aptos, desktop-packages, flatpak, podman, voxtype, wine)
-  or by a workstation (`cad`, `voxtype-server`) or one host (`mathematica` on lindbladian).
+- All users on every host receive `shared-common`; desktop users also receive
+  `shared-desktop`.
+- The primary user receives `private-common` on every host and `private-desktop`
+  on desktops.
+- NixOS app aspects are imported by the desktop base, a workstation registry or
+  an individual host, according to their audience.
 
 ## Adding an app
 
@@ -21,10 +20,13 @@ An app aspect does nothing until something imports it. Pick the owner by audienc
    (`apps/<name>/default.nix` when it needs extra files; `_`-prefix helpers).
 2. Add it to exactly one aggregate above. Never also import it from a host.
 3. Take `inputs` from the outer function, `osConfig` inside Home Manager for host facts.
-4. Profile it for XDG dir compliance, suggest mitigations and test that it does not clutter the home dir.
+4. Profile it for XDG directory compliance. Record the observed paths and tested mitigations; do not assume a setting works without checking the resulting files.
 
 ## Gotchas
 
-- `zen/` keeps profile state with `zen-preserve-profile.sh`.
-- `voxtype.nix` hosts both the client and the whisper-server option (`nunix.voxtype.server`); see `modules/desktop/AGENTS.md`.
-- Home directory clutter fixes belong in `modules/system/home-declutter.nix`, logged in `modules/system/HOME-CLUTTER.md`.
+- Profile applications for XDG directory compliance and verify where they
+  actually write data; record tested mitigations in the app aspect.
+- VoxType has both a desktop client and an optional Whisper server; see
+  `modules/desktop/AGENTS.md` for its host and runtime behavior.
+- Use `modules/system/home-declutter.nix` only for home-directory clutter fixes for applications that do not have their own aspect in this configuration. When an app has an aspect here, put its XDG and home-directory behavior in that app aspect instead.
+- Log each home-declutter attempt and its findings in `modules/system/HOME-CLUTTER.md`.

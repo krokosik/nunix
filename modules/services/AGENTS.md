@@ -6,26 +6,22 @@ Homelab and fleet services. Most run on osiris; some are fleet infrastructure.
 
 Service modules do not repeat plumbing. They declare entries in shared helper options:
 
-- `traefik/traefik.nix` (`traefik`): `mkTraefikServices.<name>` with `port`, `host`, `subdomain`, `public`, `chain`
+- Traefik routing uses `mkTraefikServices.<name>` with `port`, `host`, `subdomain`, `public`, `chain`
   and read-only `fullHostname`. Each entry yields a router and service at
   `https://<subdomain>.<publicDomain|privateDomain>`. Middleware chains are in `traefik/_rules/` (helpers, not aspects).
   `mkAllowlistChain` defines IP allowlists.
-- `authentik/` (`authentik`, `authentik-flows`, `authentik-google`): `mkAuthentik.{oidcApps,forwardAuthApps,launcherApps,extraBlueprints}`.
+- Authentik integration uses `mkAuthentik.{oidcApps,forwardAuthApps,launcherApps,extraBlueprints}`.
   See `authentik/AGENTS.md`. OIDC credentials: `just oidc-secrets <app> [host]`.
-- `postgresql.nix` (`postgresql`): shared native instance. `mkPostgresServices.<name>` with `dbName`,
+- The shared native PostgreSQL instance provides `mkPostgresServices.<name>` with `dbName`,
   `consumerService`, `secretName`, `extraCommands`. It provisions the DB, role and a password-rotation oneshot.
   Service-first: each service module owns its DB users, extensions and sops block (e.g. `splitpro:`);
   `postgresql.nix` stays server-level (TCP, authentication, firewall, backup). The package is pinned to a major;
   upgrades are manual (below).
-- `system/oci-containers.nix` (`oci-containers`, in `common`): `mkContainers.enable` and `mkContainerServices.<name>`
+- Shared rootless Podman support provides `mkContainers.enable` and `mkContainerServices.<name>`
   for rootless Podman containers. Prefer a native NixOS module; use containers with justification.
-- `garage.nix` (`mkGarageBucket`), `crowdsec.nix`, `nfs.nix`, `storage-backups.nix`, `geoipupdate.nix`, `ip2location.nix`.
-- Reference implementation of a new service: `splitpro.nix` (Postgres, Traefik, OIDC via `mkAuthentik.oidcApps.splitpro`).
-- `homepage.nix`: minimal site for Google's OAuth requirements. Its static pages are the homepage service's own data
-  and live next to its module.
-- Other services (one aspect per file): actualbudget, bentopdf, convertx, immich, livesync, nixflix, psitransfer,
-  splitpro, niks3 (`niks3-server`, the binary cache; the upload client is `system/niks3.nix`), dsearch, sunshine.
-- `anubis/` (`anubis-crowdsec`, `anubis-haproxy`): edge-server aspects, not related to the Anubis proxy product.
+- Other service aspects cover storage, security, backups, media, finance and
+  application hosting. The Anubis edge aspects configure CrowdSec and HAProxy;
+  they are unrelated to the Anubis proxy product.
 
 ## Observability
 
@@ -59,18 +55,25 @@ and `just grpc-store-cert <host>`.
 
 ## Fleet CI
 
-`fleet-ci.nix` (lindbladian): `nunix-build-all.timer` fetches `main` into a separate checkout daily at 04:00
-and builds every host, keeping successful outputs, then triggers `nunix-deploy-servers`. `lindbladian` is the
-designated build host for all flake hosts, including `anubis` via aarch64 emulation. Run full builds there; builds do not
-authorize deployment.
+Fleet CI on lindbladian runs `nunix-build-all.timer`, which fetches `main`
+into a separate checkout daily at 04:00 and builds every host, keeping successful
+outputs. When every host build succeeds, systemd automatically triggers
+`nunix-deploy-servers`, which deploys the freshly built revision to anubis and
+osiris with deploy-rs rollback. This configured automation is distinct from
+authorization to initiate a manual or new deployment; successful builds alone
+do not grant that authorization. `lindbladian` is the designated build host for
+every flake host, including `anubis` via aarch64 emulation.
 
 ## Adding a service
 
-1. Grep the aspect name. Create `services/<name>.nix` with `flake.modules.nixos.<name>`.
-2. Register it in `mkTraefikServices`, `mkPostgresServices`, `mkAuthentik.*` as needed. Add secrets to
-   `nunix-secrets` and a service-specific sops block.
-3. Import it from the owning host only (usually osiris). Explain the native-module approach and note secret wiring.
-4. If it should be monitored, add `mkObservabilityServices.<name>` (see `observability/AGENTS.md`).
+1. Search for the aspect name to avoid collisions, then add the service aspect.
+2. Register shared routing, database or Authentik integration as needed. Put
+   credentials in `nunix-secrets` and consume them through a service-specific
+   sops block.
+3. Import the aspect from its owning host only, usually osiris. Prefer a native
+   module; justify container use and document secret wiring.
+4. If monitoring is appropriate, register it through `mkObservabilityServices`
+   (see `observability/AGENTS.md`).
 
 
 ## Gotchas

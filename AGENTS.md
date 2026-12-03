@@ -8,27 +8,23 @@ procedures are in `README.md`. Area-specific context lives in per-folder
 ## Working here
 
 - Security first: firewall on, role-gated services, immutable users, least privilege.
-- Builds happen on `lindbladian` (see `modules/services/AGENTS.md`). A build never authorizes a deploy.
+- `lindbladian` is the designated build host for every flake host, including `anubis` via aarch64 emulation (see `modules/services/AGENTS.md`). Its CI workflow is configured to deploy servers after all host builds succeed. This automation does not authorize manual deployments or new deployment actions. A successful build alone does not authorize a deployment.
 - Never `find /nix/store`. Use only nix3 commands. Prefer `jq` over python. Bundle
   `nix eval` probes into one call returning one JSON object. Missing binary: `, <cmd>`.
-- Secrets are a separate private repo (`my-secrets` input, `~/work/nunix-secrets`).
-  After changing it run `nix flake update my-secrets` and commit `flake.lock`.
-- Repeatable secret workflows get commands in `scripts/provision-secrets.py` and `justfile`
+- The private `my-secrets` input is checked out at `~/work/nunix-secrets`. The
+  flake needs that checkout to evaluate. Edit secrets there, then commit and push
+  them to `main`. Run `nix flake update my-secrets` here and commit the resulting
+  `flake.lock` with related configuration changes. The lock update pins the new
+  secret revision; without it, builds use stale keys and deployment can fail
+  with missing-key errors. Use the `justfile` recipes and
+  `scripts/provision-secrets.py` for repeatable workflows.
 - Hardware comes from nixos-facter (`hardware.facter.reportPath = ./facter.json`).
 
-## Repo map
+## Architecture
 
-- `flake.nix`: inputs; outputs are `flake-parts.mkFlake` over `import-tree ./modules`.
-- `modules/nix/`: flake-parts setup, `mkNixos`, deploy-rs, rescue ISO, devShell, formatter.
-- `modules/hosts/<h>/`: one dir per host (aspect `nixos.<h>`, inventory entry, disko, facter).
-- `modules/system/`: base aspects every host gets (common, users, sops, nix, fleet, constants, Home Manager wiring).
-- `modules/desktop/`: desktop base, tiling desktop, tablet mode, workstation registry.
-- `modules/server/`: server base, sshd, tailscale, ingress WireGuard.
-- `modules/services/`: homelab services, observability, builder registry, CI, hindsight.
-- `modules/apps/`: per-app aspects (mostly Home Manager); `apps/ai/` is agent tooling.
-- `ai/`: personal skills (`skills/`), shared agent context, skill packaging.
-- `wallpapers/`: images. `lib/types/`: shared option types.
-- `scripts/`: tooling scripts
+`flake.nix` uses flake-parts and import-tree to assemble host configurations
+from reusable aspects under `modules/`. Operational install and secrets
+procedures are in `README.md`.
 
 ## Dendritic rules
 
@@ -66,9 +62,9 @@ adds `fleet`, `disko` and `constants`. Home Manager users get aspects through
 ## Validation
 
 There is no test suite. For any change, evaluate all five hosts
-(`nix eval --raw .#nixosConfigurations.<h>.config.system.build.toplevel.drvPath`) and
-compare drvPaths with the parent commit. A refactor must give identical drvPaths.
-Any difference must be explained with `nix-diff` as ordering or intended. Also run
+(`nix eval --raw .#nixosConfigurations.<h>.config.system.build.toplevel.drvPath`).
+For refactors, compare against the appropriate baseline and explain any drvPath
+difference with `nix-diff` as ordering or intended. Also run
 `nix fmt .` and `nix flake check` when feasible.
 
 ## Commits
@@ -82,6 +78,8 @@ Short imperative message with a scope prefix: `dendritic:`, `tv:`, `update:`,
 - Prefer systemd over bash for state. Users: `mutableUsers = false`, sops password hash, fish, `pam.rssh`.
 - Firewall is nftables-only; `tailscale0` is trusted. Servers run tailscale `--ssh` with `tag:server`.
 - Prefer `singleton` over single-item lists. Use `inherit (lib.<full.path>) foo;` (`lib.lists.head`), never `lib.foo` inline and no bare `inherit (lib)` unless top-level.
+- Keep each bullet focused on one actionable rule or fact. State conditions and scope precisely; use separate bullets for independent requirements.
+- When changing files or generated state, make each operation atomic where supported: write to a temporary path and rename into place, rather than exposing partial output.
 - Use `${somePkg}` or `getExe`/`getExe'` over bare command names in scripts and aliases (shell abbreviations use bare names).
 - Use `with` to enumerate packages and extensions (not when `config` could be shadowed).
 - Blank line between unrelated options. Nest attrsets under a shared prefix; flat dotted attrs only for exactly one attr.
@@ -95,10 +93,4 @@ Short imperative message with a scope prefix: `dendritic:`, `tv:`, `update:`,
 
 ## Per-folder context
 
-- `modules/nix/AGENTS.md`: flake-parts, mkNixos, deploy, ISO, devShell.
-- `modules/hosts/AGENTS.md`: adding a host, per-host notes.
-- `modules/system/AGENTS.md`: base aspects, Home Manager wiring, declutter log, unused aspects.
-- `modules/desktop/AGENTS.md`: desktop base, tiling desktop, workstation, tablet mode, shares.
-- `modules/server/AGENTS.md`: server base, ingress WireGuard.
-- `modules/services/AGENTS.md`: homelab helpers, builder, hindsight, CI, services; `services/observability/AGENTS.md`; `services/authentik/AGENTS.md`.
-- `modules/apps/AGENTS.md`, `modules/apps/ai/AGENTS.md`: app aspects, agent tooling.
+Read the nearest `AGENTS.md` before changing an area.

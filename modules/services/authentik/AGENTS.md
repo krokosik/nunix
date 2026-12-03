@@ -1,10 +1,9 @@
 # Authentik (SSO)
 
-Files: `authentik.nix` (server, factory options `mkAuthentik.*`), `flows.nix`, `google.nix`
-(`mkAuthentik.google.enable`), `_blueprints/` (static YAML). Aspects: `authentik`, `authentik-flows`, `authentik-google`.
+The Authentik aspects configure the native server, flows, Google integration
+and static blueprints through the `mkAuthentik.*` factory options.
 
-
-`modules/services/authentik/authentik.nix` deploys Authentik as native systemd units via
+Authentik is deployed as native systemd units via
 the [`nix-community/authentik-nix`](https://github.com/nix-community/authentik-nix)
 flake input — *not* containers. The module's `services.authentik` runs three
 units (`authentik`, `authentik-worker`, `authentik-migrate`) under
@@ -133,4 +132,3 @@ different access rules on separate `forward_single` providers.
 
 OIDC apps use the `chain-no-auth` middleware instead, which skips the forward-auth check and
 lets the app talk to Authentik directly.
-

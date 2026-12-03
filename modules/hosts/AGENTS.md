@@ -11,7 +11,8 @@ One directory per host. Every `.nix` file in `<h>/` contributes to the same aspe
 - `disko-config.nix`: disk layout, a second contributor to `nixos.<h>`.
 - `facter.json`: committed nixos-facter report, set with `hardware.facter.reportPath = ./facter.json;`.
   No `hardware-configuration.nix`.
-- Any extra feature files are legacy and should be converted into reusable aspects.
+- Keep host-specific configuration in host collectors. Move reusable features into aspects.
+- Prefix private helpers with `_` and import them explicitly.
 
 ## Adding a host
 
