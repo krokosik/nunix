@@ -1,6 +1,6 @@
 { inputs, config, ... }:
 let
-  deployment = import ../_legacy/deploy.nix {
+  deployment = import ./_deploy.nix {
     inherit inputs;
     inherit (config.flake) nixosConfigurations;
     hosts = config.nunix.hosts;

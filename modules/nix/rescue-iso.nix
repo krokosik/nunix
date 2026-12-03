@@ -2,7 +2,7 @@
 let
   rescueIso = inputs.nixpkgs.lib.nixosSystem {
     system = "x86_64-linux";
-    modules = [ ../_legacy/iso/rescue.nix ];
+    modules = [ ./_iso/rescue.nix ];
   };
 in
 {
