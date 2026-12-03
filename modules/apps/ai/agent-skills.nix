@@ -1,6 +1,5 @@
 {
   flake.modules.homeManager.agent-skills = {
-    key = "nunix/agent-skills";
     imports = [
       (
         { config, lib, ... }:

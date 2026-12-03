@@ -162,8 +162,6 @@
           };
     in
     {
-      imports = singleton inputs.self.modules.homeManager.agent-skills;
-
       home.packages = singleton agentWorkspace;
 
       programs.mcp.servers.agent-workspace = {

@@ -16,7 +16,6 @@
     in
     {
       imports = [
-        inputs.self.modules.homeManager.agent-skills
         inputs.rea-flake.homeManagerModules.default
       ];
 

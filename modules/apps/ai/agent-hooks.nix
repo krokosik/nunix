@@ -1,6 +1,5 @@
 {
   flake.modules.homeManager.agent-hooks = {
-    key = "nunix/agent-hooks";
     imports = [
       (
         { config, lib, ... }:
