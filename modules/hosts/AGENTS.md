@@ -32,9 +32,7 @@ that never existed.
 
 ## Per-host notes
 
-- `osiris`: homelab server and TV. Imports `(import ./_tv inputs)`, a plain legacy curried module
-  (`inputs: { imports = [...]; }`), not an aspect: it needs `inputs`, and it is a data dir, so
-  it is not loaded by import-tree. `_tv/README.md` covers the Plasma Bigscreen `tv` account.
+- `osiris`: homelab server and TV. `modules/tv/README.md` covers the Plasma Bigscreen `tv` account.
   Uses `bluetooth-system` and `kdeconnect` without a Home Manager desktop.
   Registers observability as central (`mkObservability.central`), ingress WireGuard as origin.
 - `anubis`: aarch64 OCI edge server (HAProxy, CrowdSec, WireGuard edge). Built on lindbladian via binfmt.
