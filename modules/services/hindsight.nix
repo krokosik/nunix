@@ -157,13 +157,12 @@ in
       engineUnit = unitBase // {
         after = unitBase.after ++ singleton config.systemd.services.hindsight-decision.name;
         wants = unitBase.wants ++ singleton config.systemd.services.hindsight-decision.name;
-        # The claude-code provider drives the `claude` CLI through the Agent SDK.
-        path = singleton llmAgents.packages.${system}.claude-code;
       };
 
       engineEnvironment = {
-        HINDSIGHT_API_LLM_PROVIDER = "claude-code";
-        HINDSIGHT_API_LLM_MODEL = "claude-haiku-5-5";
+        HINDSIGHT_API_LLM_PROVIDER = "openai";
+        HINDSIGHT_API_LLM_BASE_URL = "http://macierz.qot.internal:11789/v1";
+        HINDSIGHT_API_LLM_MODEL = "qwen3.8-flash-next";
         HINDSIGHT_API_EMBEDDINGS_PROVIDER = "local";
         HINDSIGHT_API_EMBEDDINGS_LOCAL_MODEL = "hindsight-ai/hs-embed-1";
         HINDSIGHT_API_RERANKER_PROVIDER = "local";
@@ -220,9 +219,8 @@ in
           # Bearer key every client sends; the tailnet alone also reaches
           # devices outside this flake.
           hindsight_api_key.key = "hindsight/api_key";
-          # From `claude setup-token`: the claude-code provider bills extraction
-          # and reflection to the Claude subscription.
-          hindsight_claude_token.key = "hindsight/claude_token";
+          # The same Strata credential used by the Home Manager Macierz client.
+          hindsight_macierz_api_key.key = "hindsight/macierz_api_key";
         };
 
         templates = {
@@ -232,7 +230,7 @@ in
                 hosts.${hindsight.databaseHost}.tailscale.ipv4
               }:5432/${hindsight.database}
               HINDSIGHT_API_TENANT_API_KEY=${config.sops.placeholder.hindsight_api_key}
-              HINDSIGHT_API_LLM_API_KEY=${config.sops.placeholder.hindsight_claude_token}
+              HINDSIGHT_API_LLM_API_KEY=${config.sops.placeholder.hindsight_macierz_api_key}
             '';
             restartUnits = [
               config.systemd.services.hindsight.name

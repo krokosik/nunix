@@ -287,6 +287,13 @@ def grpc_cert(host: str) -> None:
     publish(f"Add nix-grpc-store credentials for {host}", [file, public])
 
 
+def hindsight_macierz_token() -> str:
+    token = getpass.getpass("Strata API key used by the Macierz client (input hidden): ").strip()
+    if not token:
+        raise Abort("no Strata API key given")
+    return token
+
+
 def hindsight() -> None:
     nunix = hindsight_inventory()
     # The API host holds every server secret; the database host only the role
@@ -300,17 +307,25 @@ def hindsight() -> None:
     if lookup(decrypt(home_file), "hindsight_api_key") is not None:
         raise Abort(f"hindsight_api_key already exists in {home_file}; refusing to overwrite")
 
-    token = getpass.getpass("Token printed by `claude setup-token` (input hidden): ").strip()
-    if not token:
-        raise Abort("no token given")
+    token = hindsight_macierz_token()
     db_password, api_key = secrets.token_hex(32), secrets.token_hex(32)
 
     store(db_file, db_password, "hindsight", "db_password")
     store(api_file, db_password, "hindsight", "db_password")
     store(api_file, api_key, "hindsight", "api_key")
-    store(api_file, token, "hindsight", "claude_token")
+    store(api_file, token, "hindsight", "macierz_api_key")
     store(home_file, api_key, "hindsight_api_key")
     publish("Add hindsight secrets", sorted({api_file, db_file, home_file}))
+
+
+def hindsight_macierz_key() -> None:
+    api_file = f"{hindsight_inventory()['host']}/secrets.yaml"
+    require_file(api_file)
+    if lookup(decrypt(api_file), "hindsight", "macierz_api_key") is not None:
+        raise Abort(f"hindsight Macierz API key already exists in {api_file}; refusing to overwrite")
+    token = hindsight_macierz_token()
+    store(api_file, token, "hindsight", "macierz_api_key")
+    publish("Add Hindsight Macierz API key", [api_file])
 
 
 def main() -> None:
@@ -322,7 +337,8 @@ def main() -> None:
     commands.add_parser("grpc-init", help="create the nix-grpc-store CA, daemon and read-only credentials")
     cert_parser = commands.add_parser("grpc-cert", help="issue a trusted host's nix-grpc-store credentials")
     cert_parser.add_argument("host")
-    commands.add_parser("hindsight", help="generate the Hindsight database password and API key, and store a Claude token")
+    commands.add_parser("hindsight", help="generate Hindsight credentials and store a Strata API key")
+    commands.add_parser("hindsight-macierz-key", help="add a Strata API key to an existing Hindsight installation")
     args = parser.parse_args()
 
     try:
@@ -336,6 +352,8 @@ def main() -> None:
             oidc(args.app, args.host)
         elif args.command == "hindsight":
             hindsight()
+        elif args.command == "hindsight-macierz-key":
+            hindsight_macierz_key()
         elif args.command == "grpc-init":
             grpc_init()
         else:

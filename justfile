@@ -56,10 +56,15 @@ dev:
 oidc-secrets app host="osiris":
     scripts/provision-secrets.py oidc {{quote(app)}} {{quote(host)}}
 
-# Generate the Hindsight DB password and API key, and store the token from `claude setup-token` (no overwrites).
+# Generate the Hindsight DB password and API key, and store the Strata API key (no overwrites).
 [group("secrets")]
 hindsight-secrets:
     scripts/provision-secrets.py hindsight
+
+# Add the Strata API key to an existing Hindsight installation (no overwrites).
+[group("secrets")]
+hindsight-macierz-key:
+    scripts/provision-secrets.py hindsight-macierz-key
 
 # Create the nix-grpc-store CA, the daemon's credentials and the shared read-only credentials (no overwrites).
 [group("secrets")]

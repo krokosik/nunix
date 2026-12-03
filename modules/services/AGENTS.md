@@ -41,7 +41,9 @@ Full docs: `observability/AGENTS.md`. Dashboards: `observability/_dashboards/AGE
 database host, osiris), `hindsight-worker` (the API next to the GPU, lindbladian) and HM `hindsight` (client, in
 `private-desktop`). Host roles are constants at the top of the file; an assertion forces `databaseHost` to match the
 importing host. The API runs as the `hindsight-worker` aspect in `hindsight.nix`; its server, decision model and
-coding-agent packages live in `_hindsight/`. Secrets: `just hindsight-secrets`.
+coding-agent packages live in `_hindsight/`. For a new installation, run `just hindsight-secrets`; for an existing
+installation, run `just hindsight-macierz-key` before deploying this configuration. Both prompt for the same Strata API
+credential used by the Macierz client in `modules/apps/ai/slop.nix` and store it in the API host's secrets file.
 
 ## Builder registry, client and cache
 
