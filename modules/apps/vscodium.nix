@@ -135,6 +135,9 @@
         "remote.SSH.useExecServer" = false;
         "remote.SSH.useLocalServer" = false;
 
+        # Expanded by the remote bash installer, using the remote user's XDG home.
+        "remote.SSH.serverInstallPath"."*" = "\${XDG_DATA_HOME:-$HOME/.local/share}/codium-server";
+
         "remote.SSH.serverBinaryName" = "codium-server";
         "remote.SSH.serverDownloadUrlTemplate" =
           "https://github.com/VSCodium/vscodium/releases/download/\${version}\${release}/vscodium-reh-\${os}-\${arch}-\${version}\${release}.tar.gz";
@@ -337,7 +340,12 @@
         profiles = profiles;
       };
 
-      home.file.".vscode-oss/extensions".target = "${dataFolder}/extensions";
+      # Multiple profiles make Home Manager link the entire extension directory
+      # into the store. Materialize its entries so remote VSIX staging can mkdir.
+      home.file.".vscode-oss/extensions" = {
+        target = "${dataFolder}/extensions";
+        recursive = true;
+      };
 
       stylix.targets.vscodium.profileNames = attrNames profiles;
     };
