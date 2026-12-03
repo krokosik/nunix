@@ -13,6 +13,7 @@
         moonlight-qt
         pinta
         proton-vpn
+        zoom-us
       ];
 
       programs.obsidian = {

@@ -121,6 +121,7 @@
             "inventor"
             "inventor-overlay"
             "surface-pro-8-camera-tuning"
+            "zoom"
           ];
         packageOverrides = pkgs: {
           stable = import inputs.nixpkgs {
