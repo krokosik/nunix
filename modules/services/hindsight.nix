@@ -220,7 +220,10 @@ in
           # devices outside this flake.
           hindsight_api_key.key = "hindsight/api_key";
           # The same Strata credential used by the Home Manager Macierz client.
-          hindsight_macierz_api_key.key = "hindsight/macierz_api_key";
+          hindsight_macierz_api_key = {
+            sopsFile = "${inputs.my-secrets}/common/home.yaml";
+            key = "strata_api_key";
+          };
         };
 
         templates = {
