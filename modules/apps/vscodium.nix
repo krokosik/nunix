@@ -39,6 +39,25 @@
         nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [ pkgs.python3 ];
 
         postPatch = (oldAttrs.postPatch or "") + /* bash */ ''
+          # Remote installs archive local extensions, including Nix's read-only
+          # modes. The remote installer must be able to update package.json.
+          python3 - <<'EOF'
+          import pathlib, re
+          bundle = pathlib.Path("resources/app/out/vs/code/electron-utility/sharedProcess/sharedProcessMain.js")
+          source = bundle.read_text()
+          pattern = r'\.addFile\((\w+)\.localPath,\1\.path,\{compress:\1\.compress\}\)'
+          def writable(match):
+              item = match[1]
+              return (f'.addFile({item}.localPath,{item}.path,{{compress:{item}.compress,'
+                      f'mode:(await (await import("node:fs/promises")).stat({item}.localPath)).mode|0o200}})')
+          patched, count = re.subn(pattern, writable, source)
+          if count != 1:
+              raise SystemExit(f"Expected one extension ZIP file writer, found {count}")
+          temporary = bundle.with_suffix(".tmp")
+          temporary.write_text(patched)
+          temporary.replace(bundle)
+          EOF
+
           substituteInPlace resources/app/product.json \
             --replace-fail '"dataFolderName": ".vscode-oss"' \
               '"dataFolderName": "${dataFolder}"' \
@@ -347,17 +366,6 @@
         target = "${dataFolder}/extensions";
         recursive = true;
       };
-
-      # Recursive home.file linking cannot traverse the previous store symlink.
-      # Unlink only that legacy directory; preserve real, writable directories.
-      home.activation.migrateCodiumExtensions =
-        entryBetween (singleton "linkGeneration") (singleton "writeBoundary")
-          /* bash */ ''
-            extensions=${escapeShellArg "${config.xdg.dataHome}/codium/extensions"}
-            if [[ -L "$extensions" && "$( ${pkgs.coreutils}/bin/readlink -- "$extensions" )" == /nix/store/* ]]; then
-              run ${pkgs.coreutils}/bin/rm -- "$extensions"
-            fi
-          '';
 
       stylix.targets.vscodium.profileNames = attrNames profiles;
     };
