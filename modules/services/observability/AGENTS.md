@@ -1,6 +1,6 @@
 # Observability
 
-`modules/_legacy/modules/common/observability.nix` defines the typed, per-host
+`modules/system/observability.nix` (the per-host `observability` aspect, included by `common`) defines the typed, per-host
 `mkObservabilityServices.<name>` declarations. `osiris` and `anubis` are enrolled
 via `mkObservability.enable` in their host configurations; desktops are not
 enrolled. Central storage, alerting, ingress, and Grafana live under

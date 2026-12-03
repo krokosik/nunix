@@ -1,8 +1,32 @@
+# modules/server
+
+Aspects for servers (osiris, anubis).
+
+## Aspects
+
+- `server.nix`: the `nixos.server` base. Imports `common`, `builder-cache` (read-only substituter
+  from the builder daemon), `locate`, `msmtp`, `neovim`, `server-run0`, `sshd`, `server-tailscale`, `server-git`.
+  Add a feature for all servers by importing it here.
+- `tailscale.nix` (`server-tailscale`): shared tailscale plus `--ssh` and `tag:server`, CrowdSec tailnet whitelist.
+- `sshd.nix`, `run0.nix`, `msmtp.nix`, `locate.nix`, `neovim.nix`, `git.nix`: small server defaults
+  (`git.nix` also has a Home Manager `server-git`).
+- `ingress-wireguard.nix` (`ingress-wireguard`): public ingress tunnel, below. Imported per host
+  (osiris and anubis), configured through `mkIngressWireguard`.
+
+## Adding an aspect
+
+Grep the name, add `server/<name>.nix`, import it from `server.nix` or one host.
+
+## Gotchas
+
+- Servers have no Home Manager desktop. Hosts needing GUI pieces import individual aspects.
+- Servers only download store paths from the builder; they never build remotely (`builder-cache`).
+
 # Public ingress tunnel
 
-`modules/_legacy/modules/server/ingress-wireguard.nix` owns the WireGuard interface, addresses,
-peer configuration, firewall rules, QUIC forwarding, and reply routing. Both
-hosts opt in through `mkIngressWireguard` in their host configuration.
+`ingress-wireguard.nix` owns the WireGuard interface, addresses, peer configuration,
+firewall rules, QUIC forwarding, and reply routing. Both hosts opt in through
+`mkIngressWireguard` in their host configuration.
 
 | Setting | Anubis (edge) | Osiris (origin) |
 | --- | --- | --- |

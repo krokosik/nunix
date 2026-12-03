@@ -25,7 +25,7 @@ Verification is limited to the version and launch route actually tested.
   on the ordinary PATH. History contents were not read.
 - **Solution:** documented `PSQL_HISTORY` override. User approved a **global**
   Home Manager setting rather than the previously proposed devshell-only fix.
-  Implemented in `modules/_legacy/home-manager/shared/common/home-declutter.nix` at
+  Implemented in `modules/system/home-declutter.nix` at
   `$XDG_STATE_HOME/psql/history`; activation creates its parent with mode 0700.
 - **Test:** PASS with PostgreSQL 18.6, disposable local server (Unix socket only),
   and two interactive PTY sessions. Synthetic history was saved, loaded, and
@@ -77,7 +77,7 @@ Verification is limited to the version and launch route actually tested.
   empty `ComputeCache` and configuration file
   `nvidia-application-profiles-rc.d/10-gsr-cuda-no-stable-perf-limit`.
   Profile contents were not read.
-- **Existing setting:** `modules/_legacy/home-manager/shared/common/home-declutter.nix` already
+- **Existing setting:** `modules/system/home-declutter.nix` already
   sets `CUDA_CACHE_PATH=$XDG_CACHE_HOME/nv`; current environment agrees. This
   redirects CUDA JIT cache, not necessarily graphics caches or profiles.
 - **Producer:** GPU Screen Recorder explicitly writes the named profile to
@@ -96,7 +96,7 @@ Verification is limited to the version and launch route actually tested.
 - **Test:** compiled upstream installer/helper against synthetic homes. Original
   code created/overwrote profiles; removing the startup call prevented `.nv`
   creation on repeated runs and preserved synthetic existing files. No GPU work.
-- **Implemented (user-approved):** `modules/_legacy/hosts/horus/gsr.nix` installs upstream's
+- **Implemented (user-approved):** `modules/desktop/tiling-desktop/dms.nix` installs upstream's
   GSR-only `0x166c5e = 0` profile under
   `/etc/nvidia/nvidia-application-profiles-rc.d/10-gsr-cuda-no-stable-perf-limit`
   and a host-local package overlay removes the startup call fail-fast. DMS's
@@ -162,7 +162,7 @@ Verification is limited to the version and launch route actually tested.
 ## PARSEC — `~/.parsec` AND `~/.parsec-persistent`
 
 - **Found:** proprietary `parsec-bin-150_97c`, declared in
-  `modules/_legacy/home-manager/shared/desktop/apps.nix`. Both directories are real, mode 0755.
+  `modules/desktop/desktop-apps.nix`. Both directories are real, mode 0755.
   `.parsec` contains mixed config/state/logs; `.parsec-persistent` contains
   `devid.bin` and `status.json` (contents not read; exact role unconfirmed).
 - **Packaging:** launcher seeds `$HOME/.parsec` when `appdata.json` is absent.
@@ -185,7 +185,7 @@ Verification is limited to the version and launch route actually tested.
   by maintained Flatpak packaging; removed the custom `parsec.nix` and native
   package/import.
 - **Implemented (user-approved):** `com.parsecgaming.parsec` added to existing
-  declarative packages in `modules/_legacy/modules/desktop/flatpak.nix` and installed system-wide
+  declarative packages in `modules/apps/flatpak.nix` and installed system-wide
   on horus. No duplicate user installation. Native deployed launcher remains
   until the next switch; explicitly run `flatpak run --system com.parsecgaming.parsec`.
 - **Tests:** protected offline/display-disabled launch exited successfully and
@@ -219,7 +219,7 @@ Verification is limited to the version and launch route actually tested.
   `~/.hindsight` paths are the npx installer's own and the auto-update staging dir
   (`coding-agents/`), which is never created: auto-update is off and the runtime
   is a store path. The log writer creates parent dirs with mode 0700.
-- **Implemented:** `modules/_legacy/home-manager/private/desktop/hindsight.nix` renders the
+- **Implemented:** `modules/services/hindsight.nix (`hindsight` aspect)` renders the
   config to `$XDG_CONFIG_HOME/hindsight/` and points logs at
   `$XDG_STATE_HOME/hindsight/`. The variables are set on every generated hook
   command and MCP entry, not only in `home.sessionVariables` (kept for the
