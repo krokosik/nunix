@@ -40,7 +40,8 @@ Full docs: `observability/AGENTS.md`. Dashboards: `observability/_dashboards/AGE
 `hindsight.nix` has three aspects: `hindsight-server` (database, Traefik route and Authentik app; imported by the
 database host, osiris), `hindsight-worker` (the API next to the GPU, lindbladian) and HM `hindsight` (client, in
 `private-desktop`). Host roles are constants at the top of the file; an assertion forces `databaseHost` to match the
-importing host. Secrets: `just hindsight-secrets`.
+importing host. The API runs as the `hindsight-worker` aspect in `hindsight.nix`; its server, decision model and
+coding-agent packages live in `_hindsight/`. Secrets: `just hindsight-secrets`.
 
 ## Builder registry, client and cache
 

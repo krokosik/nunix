@@ -95,83 +95,18 @@ in
       ...
     }:
     let
-      inherit (lib.attrsets) genAttrs;
-      inherit (lib.lists)
-        all
-        elem
-        singleton
-        toList
-        ;
+      inherit (lib.lists) singleton;
       inherit (lib.meta) getExe getExe';
-      inherit (lib.strings) getName;
       inherit (config.nunix) hosts;
       llmAgents = inputs.llm-agents;
       system = pkgs.stdenv.hostPlatform.system;
-
-      # numtide's own nixpkgs pin, so everything outside the torch stack matches
-      # what they build and cache. torch and the CUDA redistributables are unfree;
-      # this instance alone allows them, instead of the fleet-wide allowlist.
-      cudaPkgs = import llmAgents.inputs.nixpkgs {
-        inherit system;
-        config.allowUnfreePredicate =
-          pkg:
-          elem (getName pkg) [
-            "torch"
-            "triton"
-          ]
-          || (
-            let
-              licenses = toList (pkg.meta.license or [ ]);
-            in
-            # `all` holds for an empty list, so require license metadata.
-            licenses != [ ]
-            && all (
-              license:
-              license.free or false
-              || elem (license.shortName or "") [
-                "CUDA EULA"
-                "cuDNN EULA"
-                "cuSPARSELt EULA"
-                "cuTENSOR EULA"
-                "NCCL EULA"
-              ]
-            ) licenses
-          );
-      };
-
-      # The package leaves out the local models to keep torch out of its closure.
-      # Add them back, with PyTorch's prebuilt CUDA wheels in place of the CPU
-      # build, so nothing compiles CUDA. triton is swapped too: openai-whisper
-      # (via markitdown) depends on it directly, and two tritons would clash.
-      package =
-        (cudaPkgs.callPackage "${llmAgents}/packages/hindsight/package.nix" {
-          flake = llmAgents;
-          python3 = cudaPkgs.python3.override {
-            # Swapping torch rebuilds everything above it locally. These three
-            # pull whisper, torchaudio and PyTables builds in only for their
-            # tests, which numtide already ran against the CPU torch.
-            packageOverrides =
-              _: prev:
-              {
-                torch = prev.torch-bin;
-                triton = prev.triton-bin;
-              }
-              // genAttrs [
-                "markitdown"
-                "pdfplumber"
-                "sentence-transformers"
-              ] (name: prev.${name}.overridePythonAttrs { doCheck = false; });
-          };
-        }).overridePythonAttrs
-          (old: {
-            dependencies = old.dependencies ++ old.optional-dependencies.local-ml;
-          });
-
-      db = hindsight.database;
-      databaseAddress = hosts.${hindsight.databaseHost}.tailscale.ipv4;
+      packages = pkgs.callPackage ./_hindsight/server.nix { inherit llmAgents; };
       address = hosts.${hindsight.host}.tailscale.ipv4;
+      apiUrl = "http://${address}:${toString hindsight.port}";
+      systemctl = getExe' config.systemd.package "systemctl";
+      curl = getExe pkgs.curl;
 
-      # Shared by the API and the web UI, which both bind the tailnet address.
+      # Shared by every service binding the tailnet address.
       unitBase = {
         after = [
           "network-online.target"
@@ -186,12 +121,13 @@ in
 
       serviceBase = {
         DynamicUser = true;
+        Slice = config.systemd.slices.hindsight.name;
         # The tailnet address may appear only after tailscaled settles.
         Restart = "on-failure";
         RestartSec = 10;
 
         # HARDENING
-        # No PrivateDevices or DeviceAllow, so the API keeps /dev/nvidia*.
+        # No PrivateDevices here, so the decision server keeps /dev/nvidia*.
         CapabilityBoundingSet = "";
         LockPersonality = true;
         NoNewPrivileges = true;
@@ -216,16 +152,41 @@ in
         UMask = "0077";
       };
 
-      # The API and the worker both embed and rerank on the GPU and call the LLM.
+      # The API and the worker both embed, rerank, call the LLM and ask the
+      # decision model.
       engineUnit = unitBase // {
+        after = unitBase.after ++ singleton config.systemd.services.hindsight-decision.name;
+        wants = unitBase.wants ++ singleton config.systemd.services.hindsight-decision.name;
         # The claude-code provider drives the `claude` CLI through the Agent SDK.
         path = singleton llmAgents.packages.${system}.claude-code;
       };
 
       engineEnvironment = {
         HINDSIGHT_API_LLM_PROVIDER = "claude-code";
+        HINDSIGHT_API_LLM_MODEL = "claude-haiku-5-5";
         HINDSIGHT_API_EMBEDDINGS_PROVIDER = "local";
+        HINDSIGHT_API_EMBEDDINGS_LOCAL_MODEL = "hindsight-ai/hs-embed-1";
         HINDSIGHT_API_RERANKER_PROVIDER = "local";
+        HINDSIGHT_API_RERANKER_LOCAL_MODEL = "hindsight-ai/hs-rerank-1";
+        # Both run a 13-15M-parameter transformer, cheap on the CPU. On the GPU
+        # each process held about 1 GB (CUDA context and cached allocations),
+        # which left whisper-server too little to start. The GPU stays for the
+        # decision model.
+        HINDSIGHT_API_EMBEDDINGS_LOCAL_FORCE_CPU = "true";
+        HINDSIGHT_API_RERANKER_LOCAL_FORCE_CPU = "true";
+        # Upstream sizes every native pool to all cores and runs several calls at
+        # once; on a desktop that competes with interactive work.
+        OMP_NUM_THREADS = "4";
+        HINDSIGHT_API_EMBEDDINGS_LOCAL_MAX_CONCURRENT = "1";
+        HINDSIGHT_API_RERANKER_LOCAL_MAX_CONCURRENT = "1";
+        # The local decision server speaks the same System One API as Hindsight
+        # Inference. It listens on loopback without a key, because its CLI takes
+        # the key only as an argument, which every local user could read; the
+        # client refuses an empty key, hence the placeholder.
+        HINDSIGHT_API_DECISION_MODEL_PROVIDER = "hindsight";
+        HINDSIGHT_API_DECISION_MODEL_BASE_URL = "http://127.0.0.1:8890";
+        HINDSIGHT_API_DECISION_MODEL_API_KEY = "local";
+        HINDSIGHT_API_DECISION_MODEL_MAX_CONCURRENT = "1";
         HINDSIGHT_API_TENANT_EXTENSION = "hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension";
         # Models download here on first start.
         HF_HOME = "/var/lib/hindsight/huggingface";
@@ -239,17 +200,17 @@ in
         Group = "hindsight";
         EnvironmentFile = config.sops.templates."hindsight.env".path;
         StateDirectory = "hindsight";
+        # Their models run on the CPU, so they need no GPU device nodes.
+        PrivateDevices = true;
       };
 
-      # Normal polls are 0.5 s apart, so ten minutes without one is a hang.
-      workerStallSeconds = 600;
     in
     {
-      # Clients and Traefik find the API through hindsight.host, so it must
-      # name the host that imports this module.
+      # Clients and Traefik find the API through nunix.hindsight.host, so it
+      # must name the host that enables this.
       assertions = singleton {
         assertion = hindsight.host == config.networking.hostName;
-        message = "hindsight.host must be ${config.networking.hostName}, which runs the Hindsight API.";
+        message = "nunix.hindsight.host must be ${config.networking.hostName}, which runs the Hindsight API.";
       };
 
       sops = {
@@ -267,13 +228,15 @@ in
         templates = {
           "hindsight.env" = {
             content = /* bash */ ''
-              HINDSIGHT_API_DATABASE_URL=postgresql://${db}:${config.sops.placeholder.hindsight_db_password}@${databaseAddress}:5432/${db}
+              HINDSIGHT_API_DATABASE_URL=postgresql://${hindsight.database}:${config.sops.placeholder.hindsight_db_password}@${
+                hosts.${hindsight.databaseHost}.tailscale.ipv4
+              }:5432/${hindsight.database}
               HINDSIGHT_API_TENANT_API_KEY=${config.sops.placeholder.hindsight_api_key}
               HINDSIGHT_API_LLM_API_KEY=${config.sops.placeholder.hindsight_claude_token}
             '';
             restartUnits = [
-              "hindsight.service"
-              "hindsight-worker.service"
+              config.systemd.services.hindsight.name
+              config.systemd.services.hindsight-worker.name
             ];
           };
 
@@ -282,12 +245,21 @@ in
             content = /* bash */ ''
               HINDSIGHT_CP_DATAPLANE_API_KEY=${config.sops.placeholder.hindsight_api_key}
             '';
-            restartUnits = singleton "hindsight-control-plane.service";
+            restartUnits = singleton config.systemd.services.hindsight-control-plane.name;
           };
         };
       };
 
       systemd = {
+        # Every Hindsight service shares one CPU budget, below interactive work.
+        slices.hindsight = {
+          description = "Hindsight agent memory";
+          sliceConfig = {
+            CPUWeight = 50;
+            CPUQuota = "400%";
+          };
+        };
+
         services = {
           hindsight = engineUnit // {
             description = "Hindsight agent memory API";
@@ -295,42 +267,51 @@ in
             environment = engineEnvironment // {
               HINDSIGHT_API_HOST = address;
               HINDSIGHT_API_PORT = toString hindsight.port;
-              # The worker runs as hindsight-worker.service, where its stalls are
-              # visible and restartable.
+              # The worker runs as hindsight-worker.service, where its stalls
+              # are visible and restartable.
               HINDSIGHT_API_WORKER_ENABLED = "false";
             };
 
             serviceConfig = engineService // {
-              ExecStart = getExe package;
+              ExecStart = getExe packages.hindsight;
             };
           };
 
-          # Extraction, consolidation and page refreshes. Upstream runs this inside
-          # the API by default, where a hung poll loop is invisible: after the
-          # database host restarted PostgreSQL, it stalled for a day while the API
-          # kept accepting retains and reporting healthy.
+          # Extraction, consolidation and page refreshes. Upstream runs this
+          # inside the API by default, where a hung poll loop is invisible: after
+          # the database host restarted PostgreSQL, it stalled for a day while
+          # the API kept accepting retains and reporting healthy.
           hindsight-worker = engineUnit // {
             description = "Hindsight agent memory worker";
-            # Let the API run the schema migrations before the worker polls.
-            after = engineUnit.after ++ singleton "hindsight.service";
+            after = engineUnit.after ++ singleton config.systemd.services.hindsight.name;
 
             environment = engineEnvironment // {
               HINDSIGHT_API_WORKER_HTTP_PORT = "8889";
+              HINDSIGHT_API_WORKER_MAX_SLOTS = "2";
             };
 
             serviceConfig = engineService // {
+              # The worker skips migrations and the API runs them before it
+              # serves, so a healthy API means a current schema. `after` alone
+              # only orders the starts.
+              ExecStartPre = "${curl} --fail --silent --output /dev/null --max-time 5 --retry 60 --retry-delay 2 --retry-connrefused --retry-all-errors ${apiUrl}/health";
+              TimeoutStartSec = "5min";
               # Its health endpoint is only for the watchdog below.
-              ExecStart = "${getExe' package "hindsight-worker"} --http-host 127.0.0.1";
+              ExecStart = "${getExe' packages.hindsight "hindsight-worker"} --http-host 127.0.0.1";
             };
           };
 
           # Upstream reports poll progress but never restarts on it, because a
-          # stall under database load clears by itself. Here a stall this long has
-          # only been the post-restart hang, so restart the worker (not the API).
+          # stall under database load clears by itself. Here long stalls have
+          # been hangs, so restart the worker (not the API) after repeated failed
+          # probes: a stale poll, no first poll, or no valid answer at all.
           hindsight-worker-watchdog = {
             description = "Restart a stalled Hindsight worker";
             serviceConfig = {
               Type = "oneshot";
+              # The failure count persists between timer runs.
+              RuntimeDirectory = "hindsight-worker-watchdog";
+              RuntimeDirectoryPreserve = true;
               NoNewPrivileges = true;
               PrivateTmp = true;
               ProtectHome = true;
@@ -341,29 +322,77 @@ in
               ];
             };
             script = /* bash */ ''
-              age=$(${getExe pkgs.curl} --silent --max-time 5 \
-                http://127.0.0.1:${config.systemd.services.hindsight-worker.environment.HINDSIGHT_API_WORKER_HTTP_PORT}/health/live \
-                | ${getExe pkgs.jq} --raw-output '.seconds_since_last_poll // empty')
-              # Empty while the worker is down or has not polled yet; systemd's
-              # Restart= covers a worker that exits.
-              if [ -n "$age" ] && [ "''${age%.*}" -gt ${toString workerStallSeconds} ]; then
-                echo "worker poll loop stalled for ''${age}s, restarting it"
-                ${getExe' config.systemd.package "systemctl"} restart hindsight-worker.service
+              state="$RUNTIME_DIRECTORY/failures"
+              worker=${config.systemd.services.hindsight-worker.name}
+
+              # A worker that is not running is Restart='s business.
+              if [ "$(${systemctl} show "$worker" --property ActiveState --value)" != active ]; then
+                echo 0 > "$state"
+                exit 0
+              fi
+              since=$(${systemctl} show "$worker" --property ActiveEnterTimestamp --value)
+              if [ $(( $(date +%s) - $(date --date "$since" +%s) )) -lt 300 ]; then
+                exit 0
+              fi
+
+              age=$(${curl} --fail --silent --max-time 5 http://127.0.0.1:8889/health/live \
+                | ${getExe pkgs.jq} --raw-output '.seconds_since_last_poll // "none"') || age=""
+              case "$age" in
+                "" | none | *[!0-9.]*) ;;
+                *)
+                  if [ "''${age%.*}" -le 600 ]; then
+                    echo 0 > "$state"
+                    exit 0
+                  fi
+                  ;;
+              esac
+
+              failures=$(( $(cat "$state" 2>/dev/null || echo 0) + 1 ))
+              echo "$failures" > "$state"
+              echo "worker probe failed ($failures/3): ''${age:-no valid answer}"
+              if [ "$failures" -ge 3 ]; then
+                echo "restarting $worker"
+                ${systemctl} restart "$worker"
+                echo 0 > "$state"
               fi
             '';
+          };
+
+          # The decision model on the GPU, through the Transformers engine; vLLM
+          # would add a second CUDA stack for a 0.8B model.
+          hindsight-decision = {
+            description = "Hindsight decision model (hs-decide-1-flash)";
+            after = singleton "network-online.target";
+            wants = singleton "network-online.target";
+            wantedBy = singleton "multi-user.target";
+
+            environment = {
+              # The weights download here on first start.
+              HF_HOME = "/var/lib/hindsight-decision/huggingface";
+              HOME = "/var/lib/hindsight-decision";
+              OMP_NUM_THREADS = "4";
+              # Grow and return GPU memory in segments rather than keeping every
+              # peak-sized block cached.
+              PYTORCH_CUDA_ALLOC_CONF = "expandable_segments:True";
+            };
+
+            serviceConfig = serviceBase // {
+              ExecStart = "${getExe packages.decision} serve hindsight-ai/hs-decide-1-flash --engine transformers --revision ${packages.decision.modelRevision} --host 127.0.0.1 --port 8890 --max-request-tokens 16384";
+              StateDirectory = "hindsight-decision";
+            };
           };
 
           # Web UI, reached through Traefik and authentik on the database host.
           # No HINDSIGHT_CP_ACCESS_KEY: authentik is the login.
           hindsight-control-plane = unitBase // {
             description = "Hindsight web UI";
-            after = unitBase.after ++ singleton "hindsight.service";
+            after = unitBase.after ++ singleton config.systemd.services.hindsight.name;
 
             environment = {
               HOSTNAME = address;
               PORT = toString hindsight.controlPlanePort;
               # Straight to the API on this host, not round the tailnet via Traefik.
-              HINDSIGHT_CP_DATAPLANE_API_URL = "http://${address}:${toString hindsight.port}";
+              HINDSIGHT_CP_DATAPLANE_API_URL = apiUrl;
               NEXT_TELEMETRY_DISABLED = "1";
             };
 
@@ -397,93 +426,21 @@ in
       hindsightUrl = "https://hindsight.${config.constants.privateDomain}";
       inherit (lib.attrsets)
         attrNames
-        attrValues
         mapAttrs
         mapAttrs'
         mapAttrsToList
         nameValuePair
         ;
       inherit (lib.generators) toJSON;
-      inherit (lib.lists) concatMap singleton;
+      inherit (lib.lists) all elem singleton;
       inherit (lib.meta) getExe getExe';
       inherit (lib.strings)
         concatStringsSep
         escapeShellArg
-        escapeShellArgs
         ;
 
-      # The npm tarball bundles every dependency into dist/, so it needs no build.
-      codingAgents = pkgs.callPackage (
-        { stdenvNoCC, fetchurl }:
-        stdenvNoCC.mkDerivation (finalAttrs: {
-          pname = "hindsight-coding-agents";
-          version = "0.9.0";
-
-          src = fetchurl {
-            url = "https://registry.npmjs.org/@vectorize-io/hindsight-coding-agents/-/hindsight-coding-agents-${finalAttrs.version}.tgz";
-            hash = "sha256-Jwp8OCjqSIO262QUVwqZTQ7Z3l6Y1JMK0bQcHmqbuJ0=";
-          };
-
-          installPhase = /* bash */ ''
-            runHook preInstall
-            cp --recursive . "$out"
-            runHook postInstall
-          '';
-
-          # This module hardcodes the tarball's layout and the env variables it
-          # reads. A version bump that renames either would break hooks or, worse,
-          # silently change where the client sends data, so fail the build instead.
-          doInstallCheck = true;
-          installCheckPhase = /* bash */ ''
-            runHook preInstallCheck
-            for file in ${escapeShellArgs requiredFiles}; do
-              if [ ! -f "$out/$file" ]; then
-                echo "hindsight-coding-agents: missing $file" >&2
-                exit 1
-              fi
-            done
-            for name in ${escapeShellArgs (attrNames clientEnv ++ singleton "HINDSIGHT_MCP_HARNESS")}; do
-              if ! grep --quiet --recursive --fixed-strings "$name" "$out/dist"; then
-                echo "hindsight-coding-agents: no longer reads $name" >&2
-                exit 1
-              fi
-            done
-            runHook postInstallCheck
-          '';
-        })
-      ) { };
-
-      # The tarball's hook scripts: harness id in nunix.agentHooks -> script
-      # prefix, and event -> script suffix and timeout. Each harness stamps its id
-      # on what it stores.
-      harnessScripts = {
-        claude-code = "claude";
-        codex = "codex";
-      };
-      hookEvents = {
-        SessionStart = {
-          suffix = "-sessionstart-hook";
-          timeout = 30;
-        };
-        UserPromptSubmit = {
-          suffix = "-hook";
-          timeout = 30;
-        };
-        Stop = {
-          suffix = "-stop-hook";
-          timeout = 60;
-        };
-      };
-      hookScript = prefix: { suffix, ... }: "dist/${prefix}${suffix}.js";
-
-      requiredFiles = [
-        "dist/mcp-server.js"
-        # opencode v1 and v2 plugin entry points.
-        "dist/index.js"
-        "index.js"
-        "skill/hindsight-coding-agent/SKILL.md"
-      ]
-      ++ concatMap (prefix: map (hookScript prefix) (attrValues hookEvents)) (attrValues harnessScripts);
+      codingAgents = pkgs.callPackage ./_hindsight/coding-agents.nix { };
+      inherit (codingAgents.passthru) harnessScripts hookEvents hookScript;
 
       # Everything the client writes would otherwise land in ~/.hindsight. The
       # path variables cover all of it at runtime (the installer's own paths and
@@ -526,6 +483,11 @@ in
       };
     in
     {
+      assertions = singleton {
+        assertion = all (name: elem name codingAgents.passthru.envVars) (attrNames clientEnv);
+        message = "hindsight: client environment contains an unchecked variable.";
+      };
+
       nunix = {
         agentHooks = mapAttrs' (
           harness: prefix: nameValuePair "hindsight-${prefix}" (hooksFor harness prefix)
