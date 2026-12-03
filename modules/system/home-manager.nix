@@ -4,20 +4,13 @@ let
 in
 {
   flake.modules.nixos.home-manager =
-    { config, pkgs, ... }:
+    { config, ... }:
     {
       imports = [ inputs.home-manager.nixosModules.home-manager ];
 
       home-manager = {
         useGlobalPkgs = true;
         useUserPackages = true;
-
-        # TODO(dendritic): remove once no module needs extraSpecialArgs
-        extraSpecialArgs = {
-          inherit inputs;
-          inherit (inputs.self) outputs;
-          inherit pkgs;
-        };
 
         # These modules apply to every Home Manager user. Private and desktop
         # modules are imported per host for the primary user only

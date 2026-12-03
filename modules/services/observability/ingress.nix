@@ -1,9 +1,8 @@
-{ ... }:
+{ inputs, ... }:
 {
   flake.modules.nixos.observability-ingress =
     {
       config,
-      inputs,
       lib,
       pkgs,
       ...

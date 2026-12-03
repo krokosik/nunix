@@ -1,8 +1,8 @@
+{ inputs, ... }:
 {
   flake.modules.nixos.tiling-desktop =
     {
       config,
-      inputs,
       lib,
       pkgs,
       ...

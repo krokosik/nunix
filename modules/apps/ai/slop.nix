@@ -1,9 +1,9 @@
+{ inputs, ... }:
 {
   flake.modules.homeManager.slop =
     {
       pkgs,
       config,
-      inputs,
       lib,
       ...
     }:

@@ -1,7 +1,7 @@
+{ inputs, ... }:
 {
   flake.modules.homeManager.agent-workspace =
     {
-      inputs,
       pkgs,
       lib,
       ...

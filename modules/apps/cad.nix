@@ -1,8 +1,8 @@
+{ inputs, ... }:
 {
   flake.modules.nixos.cad =
     {
       config,
-      inputs,
       lib,
       pkgs,
       ...

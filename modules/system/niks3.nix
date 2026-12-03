@@ -1,8 +1,8 @@
+{ inputs, ... }:
 {
   flake.modules.nixos.niks3 =
     {
       config,
-      inputs,
       lib,
       ...
     }:

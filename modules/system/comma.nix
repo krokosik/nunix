@@ -1,6 +1,7 @@
+{ inputs, ... }:
 {
   flake.modules.nixos.comma =
-    { inputs, lib, ... }:
+    { lib, ... }:
     let
       inherit (lib.lists) singleton;
     in

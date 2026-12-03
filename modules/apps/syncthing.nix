@@ -1,9 +1,9 @@
+{ inputs, ... }:
 {
   flake.modules.homeManager.syncthing =
     {
       config,
       lib,
-      inputs,
       ...
     }:
 

@@ -1,7 +1,7 @@
+{ inputs, ... }:
 {
   flake.modules.homeManager.zotero =
     {
-      inputs,
       pkgs,
       lib,
       ...

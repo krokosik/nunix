@@ -1,10 +1,10 @@
+{ inputs, ... }:
 {
   flake.modules.nixos.observability =
     {
       config,
       lib,
       pkgs,
-      inputs,
       ...
     }:
     let

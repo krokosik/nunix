@@ -1,6 +1,7 @@
+{ inputs, ... }:
 {
   flake.modules.homeManager.desktop-apps =
-    { inputs, pkgs, ... }:
+    { pkgs, ... }:
     {
       home.packages = with pkgs; [
         brave

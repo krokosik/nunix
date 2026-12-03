@@ -1,10 +1,9 @@
-{ ... }:
+{ inputs, ... }:
 {
   flake.modules.nixos.anubis-crowdsec =
     {
       config,
       lib,
-      inputs,
       ...
     }:
     let

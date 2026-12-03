@@ -1,6 +1,7 @@
+{ inputs, ... }:
 {
   flake.modules.homeManager.home-base =
-    { osConfig, inputs, ... }:
+    { osConfig, ... }:
     let
       user = osConfig.nunix.self.user;
     in

@@ -1,4 +1,4 @@
-{ ... }:
+{ inputs, ... }:
 {
   flake.modules.nixos.authentik =
     # Authentik — native systemd units via authentik-nix.
@@ -25,7 +25,6 @@
     # is rendered into the systemd EnvironmentFile from sops, so the
     # secret never lands in /nix/store.
     {
-      inputs,
       config,
       lib,
       pkgs,

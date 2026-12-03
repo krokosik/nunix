@@ -3,7 +3,7 @@
 # (hindsight-worker), and hindsight is the coding-agent client. Keeping the
 # banks in the osiris cluster puts them under the nightly postgresqlBackup
 # dumps.
-{ ... }:
+{ inputs, ... }:
 let
   hindsight = {
     # Inventory host that runs the API, next to its GPU for embeddings.
@@ -86,7 +86,6 @@ in
   flake.modules.nixos.hindsight-worker =
     {
       config,
-      inputs,
       lib,
       pkgs,
       ...
@@ -386,7 +385,6 @@ in
   flake.modules.homeManager.hindsight =
     {
       config,
-      inputs,
       lib,
       pkgs,
       ...

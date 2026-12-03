@@ -1,8 +1,8 @@
+{ inputs, ... }:
 {
   flake.modules.nixos.theme =
     {
       config,
-      inputs,
       lib,
       pkgs,
       ...

@@ -1,9 +1,9 @@
+{ inputs, ... }:
 {
   flake.modules.homeManager.rea =
     {
       pkgs,
       config,
-      inputs,
       lib,
       ...
     }:

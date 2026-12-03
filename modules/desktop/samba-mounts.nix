@@ -1,8 +1,8 @@
+{ inputs, ... }:
 {
   flake.modules.nixos.samba-mounts =
     {
       config,
-      inputs,
       lib,
       pkgs,
       ...

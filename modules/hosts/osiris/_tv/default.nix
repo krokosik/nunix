@@ -1,14 +1,13 @@
-{ inputs, ... }:
-{
+inputs: {
   imports = [
-    ./apps.nix
+    (import ./apps.nix inputs)
     ./audio.nix
     ./nm-stub.nix
     inputs.self.modules.nixos.bluetooth-system
     inputs.self.modules.nixos.kdeconnect
-    ./theme.nix
+    (import ./theme.nix inputs)
     ./power.nix
-    ./session.nix
+    (import ./session.nix inputs)
     ./user.nix
   ];
 }

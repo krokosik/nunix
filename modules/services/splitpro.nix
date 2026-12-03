@@ -1,9 +1,8 @@
-{ ... }:
+{ inputs, ... }:
 {
   flake.modules.nixos.splitpro =
     {
       config,
-      inputs,
       lib,
       ...
     }:

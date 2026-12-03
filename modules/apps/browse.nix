@@ -1,7 +1,7 @@
+{ inputs, ... }:
 {
   flake.modules.homeManager.browse =
     {
-      inputs,
       lib,
       pkgs,
       ...

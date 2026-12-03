@@ -1,9 +1,8 @@
-{ ... }:
+{ inputs, ... }:
 {
   flake.modules.nixos.nixflix =
     {
       config,
-      inputs,
       lib,
       pkgs,
       ...

@@ -1,10 +1,10 @@
+{ inputs, ... }:
 {
   flake.modules.nixos.sops =
     {
       config,
       lib,
       pkgs,
-      inputs,
       ...
     }:
     let

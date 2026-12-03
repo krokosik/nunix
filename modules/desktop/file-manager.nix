@@ -1,6 +1,6 @@
 # File manager: dux-files by default; Nautilus stays available as an alternative
 # aspect (file-manager-nautilus) for hosts that want it.
-{ config, ... }:
+{ inputs, config, ... }:
 {
   flake.modules.nixos.file-manager-base =
     { config, lib, ... }:
@@ -22,7 +22,6 @@
 
   flake.modules.nixos.file-manager =
     {
-      inputs,
       lib,
       pkgs,
       ...

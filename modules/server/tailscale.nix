@@ -1,4 +1,4 @@
-{ config, ... }:
+{ inputs, config, ... }:
 let
   flakeConfig = config;
 in
@@ -6,7 +6,6 @@ in
   flake.modules.nixos.server-tailscale =
     {
       config,
-      inputs,
       lib,
       ...
     }:

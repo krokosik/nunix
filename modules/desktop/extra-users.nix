@@ -1,8 +1,8 @@
+{ inputs, ... }:
 {
   flake.modules.nixos.extra-users =
     {
       config,
-      inputs,
       lib,
       pkgs,
       ...

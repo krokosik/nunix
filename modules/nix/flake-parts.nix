@@ -22,11 +22,6 @@
           home-manager.sharedModules = [ config.flake.modules.generic.constants ];
         }
       ];
-      # TODO(dendritic): remove once no module needs specialArgs
-      specialArgs = {
-        inherit inputs;
-        inherit (inputs.self) outputs;
-      };
     };
   };
 }

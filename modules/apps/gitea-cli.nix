@@ -1,8 +1,8 @@
+{ inputs, ... }:
 {
   flake.modules.homeManager.gitea-cli =
     {
       config,
-      inputs,
       lib,
       pkgs,
       ...

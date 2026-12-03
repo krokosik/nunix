@@ -1,7 +1,12 @@
 # VoxType speech-to-text: the Home Manager client on every desktop, and the
 # whisper-server aspect for the workstation that serves the fleet. The server
 # host is the single registered workstation, or none.
-{ config, lib, ... }:
+{
+  inputs,
+  config,
+  lib,
+  ...
+}:
 let
   workstations = lib.attrNames config.nunix.workstations;
 in
@@ -13,7 +18,6 @@ in
   flake.modules.nixos.voxtype =
     {
       config,
-      inputs,
       lib,
       pkgs,
       ...

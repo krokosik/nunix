@@ -1,9 +1,8 @@
-{ ... }:
+{ inputs, ... }:
 {
   flake.modules.nixos.crowdsec =
     {
       config,
-      inputs,
       lib,
       pkgs,
       ...

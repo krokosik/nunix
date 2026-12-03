@@ -11,7 +11,7 @@ in
     in
     {
       imports = [
-        ./_tv
+        (import ./_tv inputs)
         inputs.nixos-hardware.nixosModules.common-pc-ssd
         inputs.nixflix.nixosModules.default
         inputs.niks3.nixosModules.default

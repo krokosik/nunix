@@ -1,8 +1,8 @@
+{ inputs, ... }:
 {
   flake.modules.homeManager.agent-skill-packages =
     {
       pkgs,
-      inputs,
       lib,
       ...
     }:
