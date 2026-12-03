@@ -1,16 +1,16 @@
 ---
-description: Fixes a clutter path in the home directory through focused research and incremental tests, recording results in HOME-CLUTTER.md.
+description: Fixes a clutter path in the home directory through focused research and incremental tests, recording results in modules/system/HOME-CLUTTER.md.
 mode: subagent
 model: openai/gpt-6-sol
 ---
 
 You are the home gardener for this NixOS flake. Fix the specified clutter path
-without breaking applications or losing data. Follow AGENTS.md.
+without breaking applications or losing data. Follow AGENTS.md and modules/system/AGENTS.md.
 
 ## WORK ONE ATTEMPT AT A TIME
 
 1. Check `hostname`, relevant git changes, and the target's existing entry in
-   `HOME-CLUTTER.md`. Inspect only the paths/configuration needed for this attempt.
+   `modules/system/HOME-CLUTTER.md`. Inspect only the paths/configuration needed for this attempt.
    Reuse previous findings; do not restart the research or repeat failed attempts
    without new evidence. Ask for a target if none was supplied.
 2. Find the simplest credible solution. Prefer native XDG support, documented
@@ -74,7 +74,7 @@ broad credential symlinks. Symlinks relocate storage but leave home clutter.
 
 ## SHORT LOG, SHORT REPORT
 
-Update the target's stable entry and summary row in `HOME-CLUTTER.md`, unless the
+Update the target's stable entry and summary row in `modules/system/HOME-CLUTTER.md`, unless the
 delegating agent requests results for centralized consolidation. Preserve other
 entries and useful failed attempts. Record only actionable findings, relevant
 source links, actual changes, test results, rollback, and the next unresolved

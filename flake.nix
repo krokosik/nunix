@@ -5,6 +5,15 @@
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
+    # Module framework for the dendritic flake layout
+    flake-parts = {
+      url = "github:hercules-ci/flake-parts";
+      inputs.nixpkgs-lib.follows = "nixpkgs";
+    };
+
+    # Recursively imports every module file in a directory tree
+    import-tree.url = "github:vic/import-tree";
+
     # TEMPORARY: Zotero only. Its Firefox ESR 140 base fails to compile on
     # nixos-26.05 as of 2026-11-29 (certverifier errors against newer NSS,
     # NixOS/nixpkgs#595119), so Hydra has no binary. This rev still has both
@@ -186,78 +195,5 @@
     authentik-nix.url = "github:nix-community/authentik-nix/version/2026.8.5";
   };
 
-  outputs =
-    {
-      self,
-      nixpkgs,
-      ...
-    }@inputs:
-    let
-      inherit (self) outputs;
-      inherit (nixpkgs.lib) nixosSystem;
-      inherit (nixpkgs.lib.lists) singleton;
-      pkgs = nixpkgs.legacyPackages.x86_64-linux;
-      # Helper function to create a nixos system configuration
-      mkSystem =
-        {
-          host,
-          system ? "x86_64-linux",
-        }:
-        nixosSystem {
-          modules = [
-            {
-              nixpkgs = {
-                hostPlatform = system;
-                overlays = singleton inputs.nix-vscode-extensions.overlays.default;
-              };
-              networking.hostName = host;
-            }
-            ./hosts/${host}/configuration.nix
-          ];
-          specialArgs = {
-            inherit inputs outputs;
-          };
-        };
-      rescueIso = nixosSystem {
-        system = "x86_64-linux";
-        modules = singleton ./iso/rescue.nix;
-      };
-      deployment = import ./deploy.nix {
-        inherit inputs;
-        inherit (self) nixosConfigurations;
-      };
-    in
-    {
-      nixosConfigurations = {
-        osiris = mkSystem { host = "osiris"; };
-        anubis = mkSystem {
-          host = "anubis";
-          system = "aarch64-linux";
-        };
-        horus = mkSystem { host = "horus"; };
-        isis = mkSystem { host = "isis"; };
-        lindbladian = mkSystem { host = "lindbladian"; };
-      };
-
-      formatter.x86_64-linux = pkgs.nixfmt-tree;
-
-      inherit (deployment) deploy;
-
-      checks.x86_64-linux = deployment.checks;
-
-      packages.x86_64-linux.rescue-iso = rescueIso.config.system.build.isoImage;
-
-      devShells.x86_64-linux.default = pkgs.mkShell {
-        packages = with pkgs; [
-          deploy-rs
-          nixfmt
-          nixd
-          nh
-          nix-prefetch
-          just
-          git
-          openssl
-        ];
-      };
-    };
+  outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);
 }

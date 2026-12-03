@@ -1,7 +1,9 @@
+# Input and peripheral daemons for desktops: OOM killer, keyd and logid.
+{ config, ... }:
 {
-  imports = [
-    ./earlyoom.nix
-    ./keyd.nix
-    ./logid.nix
+  flake.modules.nixos.peripherals.imports = with config.flake.modules.nixos; [
+    earlyoom
+    keyd
+    logid
   ];
 }
