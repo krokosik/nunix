@@ -11,8 +11,7 @@ One directory per host. Every `.nix` file in `<h>/` contributes to the same aspe
 - `disko-config.nix`: disk layout, a second contributor to `nixos.<h>`.
 - `facter.json`: committed nixos-facter report, set with `hardware.facter.reportPath = ./facter.json;`.
   No `hardware-configuration.nix`.
-- Extra feature files (`cameras.nix`, `surface.nix`, `udmabuf.nix`) are further contributors.
-- `_`-prefixed dirs and files are helpers or data, imported explicitly (`_apps`, `_tv`, `_patches`).
+- Any extra feature files are legacy and should be converted into reusable aspects.
 
 ## Adding a host
 
@@ -33,7 +32,7 @@ that never existed.
 
 ## Per-host notes
 
-- `osiris`: homelab server and TV. Imports `(import ./_tv inputs)`, a plain curried module
+- `osiris`: homelab server and TV. Imports `(import ./_tv inputs)`, a plain legacy curried module
   (`inputs: { imports = [...]; }`), not an aspect: it needs `inputs`, and it is a data dir, so
   it is not loaded by import-tree. `_tv/README.md` covers the Plasma Bigscreen `tv` account.
   Uses `bluetooth-system` and `kdeconnect` without a Home Manager desktop.

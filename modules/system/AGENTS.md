@@ -4,9 +4,7 @@ Base aspects shared by many hosts. Every host gets `common` through `desktop` or
 
 ## Aspects
 
-- `common.nix`: the `nixos.common` aggregate: observability, oci-containers, niks3, tz-locale,
-  timesyncd, smartmon, run0, resolved, packages, dev, env, comma, avahi, firewall, sops, ssh,
-  users, nix, home-manager. Add a universal feature by importing it here, once.
+- `common.nix`: the `nixos.common` aggregate of base system aspects
 - `fleet.nix`: `nunix.hosts` inventory option (flake-level) and the `nixos.fleet` aspect that
   exposes `config.nunix.hosts` and `config.nunix.self` read-only. Set values only in a host's
   `nunix.hosts.<h>` entry. `mkNixos` adds `fleet` itself, so never import it.
@@ -49,7 +47,8 @@ Defined, evaluated nowhere. Import them from a host when needed; verified with g
 (PSQL history, wget HSTS, nvidia settings, AWS, ...). `HOME-CLUTTER.md` in this directory is the
 log of every attempted fix per path (findings, tests, rollback, next step). The `home-gardener`
 agent (`.opencode/agents/home-gardener.md`) maintains it: read the target's entry before
-researching, record results, and do not repeat failed attempts without new evidence.
+researching, record results, and do not repeat failed attempts without new evidence. The module itself
+is a fallback, primary xdg fixes should be applied in the module with an aspect of a given program.
 
 ## Gotchas
 

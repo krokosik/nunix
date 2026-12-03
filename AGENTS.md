@@ -7,17 +7,13 @@ procedures are in `README.md`. Area-specific context lives in per-folder
 
 ## Working here
 
-- The user is new to NixOS but an experienced sysadmin. Back design choices with
-  a brief rationale and propose alternatives. Ask before non-trivial system changes.
 - Security first: firewall on, role-gated services, immutable users, least privilege.
 - Builds happen on `lindbladian` (see `modules/services/AGENTS.md`). A build never authorizes a deploy.
-- Services from the old Docker compose stack on osiris migrate incrementally.
-  Prefer a native NixOS module, fall back to `virtualisation.oci-containers`
-  with justification, and ask first. Each service owns its DB users and sops block.
 - Never `find /nix/store`. Use only nix3 commands. Prefer `jq` over python. Bundle
   `nix eval` probes into one call returning one JSON object. Missing binary: `, <cmd>`.
 - Secrets are a separate private repo (`my-secrets` input, `~/work/nunix-secrets`).
   After changing it run `nix flake update my-secrets` and commit `flake.lock`.
+- Repeatable secret workflows get commands in `scripts/provision-secrets.py` and `justfile`
 - Hardware comes from nixos-facter (`hardware.facter.reportPath = ./facter.json`).
 
 ## Repo map
@@ -31,14 +27,14 @@ procedures are in `README.md`. Area-specific context lives in per-folder
 - `modules/services/`: homelab services, observability, builder registry, CI, hindsight.
 - `modules/apps/`: per-app aspects (mostly Home Manager); `apps/ai/` is agent tooling.
 - `ai/`: personal skills (`skills/`), shared agent context, skill packaging.
-- `dotfiles/`: raw config trees (nvim). `wallpapers/`: images. `lib/types/`: shared option types.
-- `docs/`: static data only (homepage service's OAuth pages, moving next to its module). `scripts/`: uv scripts. `tests/`: shell tests.
+- `wallpapers/`: images. `lib/types/`: shared option types.
+- `scripts/`: tooling scripts
 
 ## Dendritic rules
 
 - Every non-`_` `.nix` file under `modules/` is a flake-parts module, loaded by import-tree.
   Files and dirs starting with `_` are skipped: use them for helpers and data
-  (`_deploy.nix`, `_tv/`, `_blueprints/`) and import them explicitly.
+  (`_deploy.nix`, `_blueprints/`) and import them explicitly.
 - Features are aspects: `flake.modules.<class>.<name>` with class `nixos`,
   `homeManager` or `generic` (readable from both, e.g. `constants`).
 - Collectors: the same `<class>.<name>` in several files merges. Do this only on
@@ -79,7 +75,7 @@ Any difference must be explained with `nix-diff` as ordering or intended. Also r
 
 Short imperative message with a scope prefix: `dendritic:`, `tv:`, `update:`,
 `desktop:`. `slop:` is ONLY for changes to AI or agent configs (`modules/apps/ai/`,
-`ai/`, AGENTS.md files, `.opencode/`), not for AI-written commits. No body.
+`ai/`, AGENTS.md files, `.opencode/`), not for AI-written commits.
 
 ## Conventions
 

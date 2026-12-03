@@ -21,6 +21,7 @@ An app aspect does nothing until something imports it. Pick the owner by audienc
    (`apps/<name>/default.nix` when it needs extra files; `_`-prefix helpers).
 2. Add it to exactly one aggregate above. Never also import it from a host.
 3. Take `inputs` from the outer function, `osConfig` inside Home Manager for host facts.
+4. Profile it for XDG dir compliance, suggest mitigations and test that it does not clutter the home dir.
 
 ## Gotchas
 

@@ -72,9 +72,6 @@ authorize deployment.
 3. Import it from the owning host only (usually osiris). Explain the native-module approach and note secret wiring.
 4. If it should be monitored, add `mkObservabilityServices.<name>` (see `observability/AGENTS.md`).
 
-## Unused
-
-`firefly-iii.nix` is defined but not imported by any host (see `modules/system/AGENTS.md`).
 
 ## Gotchas
 
