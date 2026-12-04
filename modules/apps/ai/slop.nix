@@ -235,6 +235,8 @@
                 "thread"
                 "task-progress"
               ];
+              show_server_version_notice = false;
+
             };
           };
         };
