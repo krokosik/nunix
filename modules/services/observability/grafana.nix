@@ -83,7 +83,10 @@
 
       services.grafana = {
         enable = true;
-        declarativePlugins = singleton pkgs.grafanaPlugins.victoriametrics-logs-datasource;
+        declarativePlugins = with pkgs.grafanaPlugins; [
+          prometheus
+          victoriametrics-logs-datasource
+        ];
         settings = {
           server = {
             http_addr = "127.0.0.1";

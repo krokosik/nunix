@@ -1,4 +1,3 @@
-{ inputs, ... }:
 {
   flake.modules.nixos.tablet-mode =
     {
@@ -10,21 +9,18 @@
     let
       inherit (lib.lists) singleton;
       inherit (lib.meta) getExe getExe';
-      upstreamDms = inputs.dms.packages.${pkgs.stdenv.hostPlatform.system}.default;
       python = pkgs.python3.withPackages (packages: singleton packages.evdev);
-      wvkbd =
-        inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.wvkbd.overrideAttrs
-          (old: {
-            # Upstream PR 126: prevent --auto from creating orphaned layer surfaces.
-            patchFlags = [
-              "--strip=1"
-              "--fuzz=0"
-            ];
-            patches = (old.patches or [ ]) ++ [
-              ./_tablet-mode/patches/wvkbd-auto-reentrancy.patch
-              ./_tablet-mode/patches/wvkbd-input-method-done.patch
-            ];
-          });
+      wvkbd = pkgs.wvkbd.overrideAttrs (old: {
+        # Upstream PR 126: prevent --auto from creating orphaned layer surfaces.
+        patchFlags = [
+          "--strip=1"
+          "--fuzz=0"
+        ];
+        patches = (old.patches or [ ]) ++ [
+          ./_tablet-mode/patches/wvkbd-auto-reentrancy.patch
+          ./_tablet-mode/patches/wvkbd-input-method-done.patch
+        ];
+      });
     in
     {
       boot.kernelModules = singleton "surface_aggregator_tabletsw";
@@ -34,30 +30,23 @@
         SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Microsoft Surface KIP Tablet Mode Switch", TAG+="uaccess"
       '';
 
-      # Repackage runtime QML; reuse the upstream Go binary and Qt dependencies.
-      programs.dank-material-shell.package = pkgs.callPackage (
-        { runCommand, python3 }:
-        runCommand "dms-surface-tablet"
-          {
-            meta.mainProgram = "dms";
-          }
+      # Patch the tablet UI before the Go build embeds the QML.
+      programs.dux-shell.package = pkgs.dux-shell.overrideAttrs (old: {
+        nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.python3 ];
+        preBuild =
           /* bash */ ''
-            cp --recursive ${upstreamDms}/. "$out"
-            chmod --recursive u+w "$out"
-            ${getExe python3} ${./_tablet-mode/patch-dms.py} "$out/share/quickshell/dms"
-            substituteInPlace "$out/bin/dms" \
-              --replace-fail '${upstreamDms}/share/quickshell/dms' "$out/share/quickshell/dms"
-            substituteInPlace "$out/lib/systemd/user/dms.service" \
-              --replace-fail '${upstreamDms}/bin/dms' "$out/bin/dms"
+            chmod --recursive u+w ../quickshell
+            ${getExe pkgs.python3} ${./_tablet-mode/patch-dms.py} ../quickshell
           ''
-      ) { };
+          + old.preBuild;
+      });
 
       home-manager.users.${config.nunix.self.user} =
         { config, osConfig, ... }:
         let
           watcherConfig = (pkgs.formats.json { }).generate "surface-tablet-mode.json" {
             hyprctl = getExe' pkgs.hyprland "hyprctl";
-            dms = getExe osConfig.programs.dank-material-shell.package;
+            dms = getExe osConfig.programs.dux-shell.package;
             systemctl = getExe' pkgs.systemd "systemctl";
             normalLayout = config.wayland.windowManager.hyprland.settings.config.general.layout or "dwindle";
             tabletServices = [

@@ -1,4 +1,3 @@
-{ inputs, ... }:
 {
   flake.modules.nixos.tablet-mode =
     {
@@ -12,33 +11,41 @@
       inherit (lib.meta) getExe getExe';
       inherit (lib.modules) mkOrder;
       inherit (lib.strings) makeBinPath;
+
+      # Match Hyprgrass's patched wf-touch API.
+      wfTouch = pkgs.wf-touch.overrideAttrs (old: {
+        version = "0-unstable-2021-03-19";
+        src = pkgs.fetchFromGitHub {
+          owner = "WayfireWM";
+          repo = "wf-touch";
+          rev = "8974eb0f6a65464b63dd03b842795cb441fb6403";
+          hash = "sha256-MjsYeKWL16vMKETtKM5xWXszlYUOEk3ghwYI85Lv4SE=";
+        };
+        mesonFlags = (old.mesonFlags or [ ]) ++ [ "-Dtests=disabled" ];
+      });
+
       hyprgrass =
-        (pkgs.hyprlandPlugins.override { hyprland = config.programs.hyprland.package; })
-        .hyprgrass.overrideAttrs
+        ((pkgs.hyprlandPlugins.override { hyprland = config.programs.hyprland.package; }).hyprgrass.override
+          {
+            wf-touch = wfTouch;
+          }
+        ).overrideAttrs
           (old: {
-            # Stable's source predates Hyprland's Lua API. Keep the exact host ABI.
-            inherit
-              (inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.hyprlandPlugins.hyprgrass
-              )
-              version
-              src
-              ;
-            buildInputs =
-              (old.buildInputs or [ ])
-              ++ (with pkgs; [
-                libpulseaudio
-                glibmm
-                systemd
-              ]);
-            mesonFlags = (old.mesonFlags or [ ]) ++ [
-              "-Dhyprgrass-pulse=true"
-              "-Dhyprgrass-backlight=true"
-            ];
+            # Use Hyprgrass's upstream compatibility pin for Hyprland 0.57.2.
+            version = "0.8.2-unstable-2026-11-08";
+            src = pkgs.fetchFromGitHub {
+              owner = "horriblename";
+              repo = "hyprgrass";
+              rev = "50e166017adc294c0c780c123022deebe99a4b05";
+              hash = "sha256-RcoDB1XNsGengdoZ3KCsbVGzex6oE7t9ZKkSao/1ctU=";
+            };
+            buildInputs = old.buildInputs ++ [ pkgs.lua5_5 ];
+
             # A border hold should not resize the gaps between tiled windows in the scrolling layout.
             postPatch = (old.postPatch or "") + /* bash */ ''
               substituteInPlace src/GestureManager.cpp \
-                --replace-fail 'if (w && !w->isFullscreen()) {' \
-                  'if (w && w->m_isFloating && !w->isFullscreen()) {'
+                --replace-fail 'if (w && !Fullscreen::controller()->isFullscreen(w)) {' \
+                  'if (w && w->isFloating() && !Fullscreen::controller()->isFullscreen(w)) {'
             '';
           });
     in
@@ -60,11 +67,7 @@
         { config, osConfig, ... }:
         {
           wayland.windowManager.hyprland = {
-            plugins = [
-              hyprgrass
-              "${hyprgrass}/lib/libhyprgrass-pulse.so"
-              "${hyprgrass}/lib/libhyprgrass-backlight.so"
-            ];
+            plugins = singleton hyprgrass;
 
             # Load after DMS's dynamic Lua so laptop-mode values can be restored.
             extraConfig = mkOrder 1501 /* lua */ ''

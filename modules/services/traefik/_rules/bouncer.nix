@@ -20,7 +20,7 @@ mkIf (config.services.traefik.enable && config.services.crowdsec.enable) {
         crowdsecAppsecFailureBlock = true;
         crowdsecAppsecUnreachableBlock = true;
         crowdsecLapiScheme = "http";
-        crowdsecLapiHost = config.services.crowdsec.settings.general.api.server.listen_uri;
+        crowdsecLapiHost = config.services.crowdsec.settings.config.api.server.listen_uri;
         crowdsecLapiKeyFile = config.sops.secrets.crowdsec_traefik_bouncer_key.path;
         clientTrustedIPs = [
           "10.0.0.0/8"

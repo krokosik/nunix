@@ -49,7 +49,7 @@ explicit padding. Tablet mode applies its minimum on top of that default.
 ## KEYBOARD AND FUTURE GESTURES
 
 `surface-tablet-osk.service` has no login enablement. The watcher starts it only
-in tablet mode, with wvkbd 0.21 from the already-pinned unstable input, using
+in tablet mode, with wvkbd 0.21 from Nixpkgs, using
 `--auto --hidden`. Visibility follows Wayland text-input requests. Applications
 that do not issue those requests will not summon the keyboard. Laptop mode
 removes its runtime activation marker and stops the service.
@@ -67,10 +67,9 @@ Hardware discovery and `Session.apply` are separate. The same policy controls
 iio-hyprland in tablet mode. It rotates `eDP-1` and touchscreen/stylus input.
 Stopping it restores landscape without modifying synchronized monitor files.
 
-`../tablet-plugins.nix` also loads hyprgrass, hyprgrass-pulse and
-hyprgrass-backlight. They use the newer source from the pinned unstable input
-but compile against the host's exact Hyprland package. These provide touch,
-audio and backlight gesture capabilities. The host-local `gestures.lua` loads
+`../tablet-plugins.nix` loads Hyprgrass at its upstream compatibility revision
+for Hyprland 0.57.2 and compiles against the host's Hyprland package.
+The host-local `gestures.lua` loads
 after DMS's Lua and enables every touch gesture in both laptop and tablet mode.
 The watcher retries registration after compositor config reloads or plugin startup.
 

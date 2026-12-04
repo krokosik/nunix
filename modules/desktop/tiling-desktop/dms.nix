@@ -9,21 +9,14 @@
     }:
     let
       inherit (lib.meta) getExe';
+      inherit (lib.modules) mkDefault;
 
       gsrKmsServer = getExe' pkgs.gpu-screen-recorder "gsr-kms-server";
+      pluginPackages = inputs.dms-plugin-registry.packages.${pkgs.stdenv.hostPlatform.system};
     in
     {
-      imports = [
-        inputs.dms.nixosModules.dank-material-shell
-        inputs.dms-plugin-registry.nixosModules.default
-      ];
-
-      programs.dank-material-shell = {
+      programs.dux-shell = {
         enable = true;
-        enableAudioWavelength = true;
-        enableCalendarEvents = false;
-        enableSystemMonitoring = true;
-        enableVPN = true;
 
         systemd = {
           enable = true;
@@ -31,17 +24,23 @@
         };
 
         plugins = {
-          quickCapture.enable = true;
-          voxTypeOsd.enable = true;
-          calculator.enable = true;
-          emojiLauncher.enable = true;
-          aiOverviewControl.enable = true;
-          dankKDEConnect.enable = true;
+          quickCapture.src = pluginPackages.quickCapture;
+          voxTypeOsd.src = pluginPackages.voxTypeOsd;
+          calculator.src = pluginPackages.calculator;
+          emojiLauncher.src = pluginPackages.emojiLauncher;
+          aiOverviewControl.src = pluginPackages.aiOverviewControl;
+          dankKDEConnect.src = pluginPackages.dankKDEConnect;
         };
 
       };
 
+      services = {
+        power-profiles-daemon.enable = mkDefault true;
+        geoclue2.enable = mkDefault true;
+      };
+
       # Allow the primary local user to start the recorder's KMS capture helper.
+      security.polkit.enable = mkDefault true;
       security.polkit.extraConfig = /* javascript */ ''
         polkit.addRule(function(action, subject) {
           if (action.id === "org.freedesktop.policykit.exec" &&
@@ -57,6 +56,10 @@
 
       # PLUGIN DEPS
       environment.systemPackages = with pkgs; [
+        # VPN CONTROLS
+        glib
+        networkmanager
+
         # QUICK CAPTURE
         ffmpeg
         gpu-screen-recorder

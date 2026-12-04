@@ -5,8 +5,21 @@
       environment.systemPackages = with pkgs; [
         gparted
         kdePackages.kdenlive
-        vlc
         qbittorrent
       ];
+
+      programs = {
+        brave.enable = true;
+
+        moonlight-qt = {
+          enable = true;
+          capSysNice = false;
+        };
+
+        vlc = {
+          enable = true;
+          chromecast.openFirewall = false;
+        };
+      };
     };
 }

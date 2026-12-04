@@ -1,4 +1,3 @@
-{ inputs, ... }:
 {
   flake.modules.nixos.extra-users =
     {
@@ -20,13 +19,13 @@
         { runCommand }:
         runCommand "dms-hyprland-config" { } /* bash */ ''
           mkdir --parents "$out"
-          cp "${inputs.dms}/core/internal/config/embedded/hypr-colors.lua" "$out/colors.lua"
-          cp "${inputs.dms}/core/internal/config/embedded/hypr-outputs.lua" "$out/outputs.lua"
-          cp "${inputs.dms}/core/internal/config/embedded/hypr-layout.lua" "$out/layout.lua"
-          cp "${inputs.dms}/core/internal/config/embedded/hypr-cursor.lua" "$out/cursor.lua"
-          cp "${inputs.dms}/core/internal/config/embedded/hypr-binds.lua" "$out/binds.lua"
-          cp "${inputs.dms}/core/internal/config/embedded/hypr-binds-user.lua" "$out/binds-user.lua"
-          cp "${inputs.dms}/core/internal/config/embedded/hypr-windowrules.lua" "$out/windowrules.lua"
+          cp "${pkgs.dux-shell.src}/core/internal/config/embedded/hypr-colors.lua" "$out/colors.lua"
+          cp "${pkgs.dux-shell.src}/core/internal/config/embedded/hypr-outputs.lua" "$out/outputs.lua"
+          cp "${pkgs.dux-shell.src}/core/internal/config/embedded/hypr-layout.lua" "$out/layout.lua"
+          cp "${pkgs.dux-shell.src}/core/internal/config/embedded/hypr-cursor.lua" "$out/cursor.lua"
+          cp "${pkgs.dux-shell.src}/core/internal/config/embedded/hypr-binds.lua" "$out/binds.lua"
+          cp "${pkgs.dux-shell.src}/core/internal/config/embedded/hypr-binds-user.lua" "$out/binds-user.lua"
+          cp "${pkgs.dux-shell.src}/core/internal/config/embedded/hypr-windowrules.lua" "$out/windowrules.lua"
           substituteInPlace "$out/binds.lua" \
             --replace-fail '{{TERMINAL_COMMAND}}' 'uwsm-app -- ghostty'
         ''

@@ -27,7 +27,7 @@
             "crowdsecurity/whitelist-good-actors"
           ];
 
-          localConfig.acquisitions = [
+          settings.acquisitions = [
             {
               source = "journalctl";
               journalctl_filter = singleton "_SYSTEMD_UNIT=sshd.service";
@@ -40,9 +40,9 @@
             }
           ];
 
-          settings = {
-            general.api.server.enable = false;
-            lapi.credentialsFile = "/run/credentials/crowdsec.service/lapi_credentials.yaml";
+          settings.config.api = {
+            server.enable = false;
+            client.credentials_path = "/run/credentials/crowdsec.service/lapi_credentials.yaml";
           };
         };
 

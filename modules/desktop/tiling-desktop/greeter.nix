@@ -1,38 +1,55 @@
-{ inputs, ... }:
 {
   flake.modules.nixos.tiling-desktop =
     {
       config,
       lib,
+      pkgs,
       ...
     }:
     let
       inherit (lib.lists) singleton;
       inherit (lib.modules) mkForce;
+
+      greetdRules = config.security.pam.services.greetd.rules;
+      keyringModule = "${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so";
     in
     {
-      imports = singleton inputs.dank-greeter.nixosModules.default;
-
-      programs.dms-greeter = {
+      services.displayManager.dux-greeter = {
         enable = true;
         compositor.name = "hyprland";
         configHome = "/home/${config.nunix.self.user}";
       };
 
-      security.pam.services.greetd = {
-        enableGnomeKeyring = true;
-        rules.auth.systemd_loadkey = {
-          order = config.security.pam.services.greetd.rules.auth.unix-early.order - 10;
+      # Greetd delegates its default PAM stack to login. Keep keyring setup
+      # local to the graphical session and load the boot passphrase before auth.
+      security.pam.services.greetd.rules = {
+        auth = {
+          systemd_loadkey = {
+            order = greetdRules.auth.login.order - 10;
+            control = "optional";
+            modulePath = "${config.systemd.package}/lib/security/pam_systemd_loadkey.so";
+          };
+          gnome_keyring = {
+            order = greetdRules.auth.login.order + 10;
+            control = "optional";
+            modulePath = keyringModule;
+          };
+        };
+        password.gnome_keyring = {
+          order = greetdRules.password.login.order + 10;
           control = "optional";
-          modulePath = "${config.systemd.package}/lib/security/pam_systemd_loadkey.so";
+          modulePath = keyringModule;
+          settings.use_authtok = true;
+        };
+        session.gnome_keyring = {
+          order = greetdRules.session.login.order + 10;
+          control = "optional";
+          modulePath = keyringModule;
+          settings.auto_start = true;
         };
       };
 
-      services = {
-        gnome.gnome-keyring.enable = true;
-
-        greetd.settings.default_session.user = "greeter";
-      };
+      services.gnome.gnome-keyring.enable = true;
 
       systemd.services.greetd = {
         after = singleton "plymouth-quit.service";
