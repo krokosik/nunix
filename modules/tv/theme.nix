@@ -42,11 +42,7 @@
       };
 
       home-manager.users.tv.stylix.targets = {
-        kde = {
-          enable = true;
-          plasmaWorkspacePackage =
-            inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.kdePackages.plasma-workspace;
-        };
+        kde.enable = true;
         gtk.enable = true;
       };
     };
