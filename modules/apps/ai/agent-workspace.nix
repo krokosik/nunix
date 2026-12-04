@@ -1,4 +1,3 @@
-{ inputs, ... }:
 {
   flake.modules.homeManager.agent-workspace =
     {
@@ -156,9 +155,7 @@
             })
           )
           {
-            inherit (inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system})
-              installAgentSkills
-              ;
+            inherit (pkgs) installAgentSkills;
           };
     in
     {
