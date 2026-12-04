@@ -31,7 +31,7 @@ in
     hm.browse
     hm.gh
     hm.gitea-cli
-    hm.hindsight
+    # hm.hindsight
     hm.restic
     hm.syncthing
     hm.zotero

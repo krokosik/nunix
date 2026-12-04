@@ -18,7 +18,7 @@ in
         nixos.fleet-ci
         nixos.mathematica
         nixos.boot-limine
-        nixos.hindsight-worker
+        # nixos.hindsight-worker
         nixos.bare-metal
         nixos.desktop
         nixos.tiling-desktop
