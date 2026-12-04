@@ -9,10 +9,13 @@
     let
       inherit (lib.lists) singleton;
       inherit (lib.trivial) importJSON;
+      # Use the same Python package set as the Zotero MCP flake. FastMCP 3
+      # requires MCP SDK 1, while NixOS 26.11 provides SDK 2.
+      zoteroPkgs = inputs.nixpkgs-zotero.legacyPackages.${pkgs.stdenv.hostPlatform.system};
       zoteroMcp = inputs.zotero-mcp.packages.${pkgs.stdenv.hostPlatform.system}.zotero-mcp;
       # The Zotero Agent chat panel. Upstream builds it only at release time, so
       # the wheel built from git has no .xpi in it.
-      zoteroAgent = pkgs.callPackage (
+      zoteroAgent = zoteroPkgs.callPackage (
         { buildNpmPackage, zip }:
         buildNpmPackage {
           pname = "zotero-agent";
@@ -31,13 +34,12 @@
     {
       # `zotero-cli plugin` prints where the bundled .xpi is. Zotero has no way to
       # install a plugin from outside, so that last step stays manual.
-      home.packages = with pkgs; [
-        # TEMPORARY: see the nixpkgs-zotero input in flake.nix.
-        inputs.nixpkgs-zotero.legacyPackages.${pkgs.stdenv.hostPlatform.system}.zotero
+      home.packages = [
+        zoteroPkgs.zotero
         (zoteroMcp.overridePythonAttrs (old: {
           dependencies =
             (old.dependencies or [ ])
-            ++ (with pkgs.python3Packages; [
+            ++ (with zoteroPkgs.python3Packages; [
               # Upstream's semantic extra, including local embedding support.
               chromadb
               sentence-transformers

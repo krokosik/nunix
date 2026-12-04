@@ -14,10 +14,8 @@
     # Recursively imports every module file in a directory tree
     import-tree.url = "github:vic/import-tree";
 
-    # TEMPORARY: Zotero only. Its Firefox ESR 140 base fails to compile on
-    # nixos-26.05 as of 2026-11-29 (certverifier errors against newer NSS,
-    # NixOS/nixpkgs#595119), so Hydra has no binary. This rev still has both
-    # cached. Drop the input once `zotero` on nixpkgs is substitutable again.
+    # Zotero only. The 26.11 GUI depends on a Firefox ESR 140 binary that
+    # nixpkgs marks insecure, and its FastMCP 3 package is broken with MCP 2.
     nixpkgs-zotero.url = "github:NixOS/nixpkgs/5b31ff946309736077f0c4ee23bb85d0a0a1c181";
 
     # TEMPORARY: Obsidian only. 1.15.1 crashes with Electron 45.4.1, which
@@ -38,7 +36,7 @@
     # zotero-cli, its agent skill and the source of the Zotero Agent plugin
     zotero-mcp = {
       url = "github:54yyyu/zotero-mcp";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs.follows = "nixpkgs-zotero";
     };
 
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
