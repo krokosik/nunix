@@ -4,7 +4,6 @@
     {
       config,
       lib,
-      pkgs,
       ...
     }:
     let
@@ -22,8 +21,6 @@
 
           # Enable all devices
           accelerationDevices = null;
-
-          package = pkgs.unstable.immich;
 
           redis.enable = true;
 
