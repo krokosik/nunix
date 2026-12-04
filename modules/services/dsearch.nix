@@ -7,7 +7,12 @@
   };
 
   flake.modules.homeManager.dsearch =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       inherit (lib.lists) singleton;
     in
@@ -16,6 +21,7 @@
 
       programs.dsearch = {
         enable = true;
+        package = pkgs.dux-search;
         config = {
           http_enabled = false;
           worker_count = 2;

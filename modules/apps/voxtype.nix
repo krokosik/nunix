@@ -44,7 +44,6 @@ in
       serverIp = config.nunix.hosts.${cfg.server.host}.tailscale.ipv4;
       endpoint = "http://${serverIp}:${toString cfg.server.port}";
 
-      voxtypePackages = inputs.voxtype.packages.${pkgs.stdenv.hostPlatform.system};
       modelDefinitions = import "${inputs.voxtype}/nix/models.nix";
 
       settings = {
@@ -107,8 +106,7 @@ in
           programs.voxtype = {
             enable = true;
             engine = "whisper";
-            package =
-              if osConfig.hardware.graphics.enable then voxtypePackages.vulkan else voxtypePackages.default;
+            package = if osConfig.hardware.graphics.enable then pkgs.voxtype-vulkan else pkgs.voxtype;
             model.name = if osConfig.hardware.nvidia.enabled then "large-v3-turbo" else "medium";
             service.enable = true;
             inherit settings;

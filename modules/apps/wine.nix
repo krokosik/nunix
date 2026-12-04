@@ -5,6 +5,6 @@
       inherit (lib.lists) singleton;
     in
     {
-      environment.systemPackages = with pkgs.unstable; singleton wineWow64Packages.stagingFull;
+      environment.systemPackages = singleton pkgs.wineWow64Packages.stagingFull;
     };
 }

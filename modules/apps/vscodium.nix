@@ -35,7 +35,7 @@
       sharedDataFolder = "${dataDir}/codium-shared";
 
       # This trick avoids cluttering $HOME.
-      vscodium = pkgs.unstable.vscodium.overrideAttrs (oldAttrs: {
+      vscodium = pkgs.vscodium.overrideAttrs (oldAttrs: {
         nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [ pkgs.python3 ];
 
         postPatch = (oldAttrs.postPatch or "") + /* bash */ ''
