@@ -51,6 +51,12 @@
 
       services.gnome.gnome-keyring.enable = true;
 
+      # The previous greeter module recursively assigned this tree to greeter.
+      systemd.tmpfiles.settings."10-dms-greeter"."/var/lib/dms-greeter".Z = {
+        user = "dms-greeter";
+        group = "dms-greeter";
+      };
+
       systemd.services.greetd = {
         after = singleton "plymouth-quit.service";
         serviceConfig = {
