@@ -16,32 +16,29 @@
       tuning = pkgs.callPackage ./_cameras/tuning.nix {
         inherit cameraSource;
       };
-      surfaceLibcamera = pkgs.libcamera.overrideAttrs (
-        finalAttrs: old: {
-          patches = (old.patches or [ ]) ++ [
-            "${cameraSource}/patches/libcamera/softisp-agc-proportional.patch"
-            "${cameraSource}/patches/libcamera/softisp-fix-black-level-order.patch"
-            "${cameraSource}/patches/libcamera/softisp-split-awb-from-ccm.patch"
-            "${cameraSource}/patches/libcamera/softisp-awb-use-libipa-bayes.patch"
-            "${cameraSource}/patches/libcamera/softisp-stats-sums-to-8bit.patch"
-            "${cameraSource}/patches/libcamera/softisp-agc-gain-floor.patch"
-          ];
-          postInstall = (old.postInstall or "") + /* bash */ ''
-            install --mode=0644 ${tuning}/*.yaml "$out/share/libcamera/ipa/simple/"
-          '';
+      surfaceLibcamera = pkgs.libcamera.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + /* bash */ ''
+          # Packed Bayer causes CSI-2 FIFO overflows on this Surface's IPU6.
+          substituteInPlace src/libcamera/pipeline/simple/simple.cpp \
+            --replace-fail '!curCfgPacked && newCfgPacked' 'curCfgPacked && !newCfgPacked'
 
-          # patches need to be migrated to 0.8.0
-          version = "0.7.2";
-
-          src = pkgs.fetchFromGitLab {
-            domain = "gitlab.freedesktop.org";
-            owner = "camera";
-            repo = "libcamera";
-            tag = "v${finalAttrs.version}";
-            hash = "sha256-vhFkeT1j2KKm+CVvGrtH5BEYJSEdaX7N7DRdA0a9EWk=";
-          };
-        }
-      );
+          # Unpacked Bayer can carry invalid high bits on IPU6. Bound indices
+          # before lookup so corrupt samples cannot read or write past a table.
+          substituteInPlace src/libcamera/software_isp/debayer_cpu.cpp \
+            --replace-fail 'blueCcm_[b_]' 'blueCcm_[std::min<unsigned int>(b_, blueCcm_.size() - 1)]' \
+            --replace-fail 'greenCcm_[g_]' 'greenCcm_[std::min<unsigned int>(g_, greenCcm_.size() - 1)]' \
+            --replace-fail 'redCcm_[r_]' 'redCcm_[std::min<unsigned int>(r_, redCcm_.size() - 1)]' \
+            --replace-fail 'blue_[b_]' 'blue_[std::min<unsigned int>(b_, blue_.size() - 1)]' \
+            --replace-fail 'green_[g_]' 'green_[std::min<unsigned int>(g_, green_.size() - 1)]' \
+            --replace-fail 'red_[r_]' 'red_[std::min<unsigned int>(r_, red_.size() - 1)]'
+          substituteInPlace src/libcamera/software_isp/swstats_cpu.cpp \
+            --replace-fail 'stats.yHistogram[yVal * SwIspStats::kYHistogramSize / (256 * 256 * (div))]' \
+                           'stats.yHistogram[std::min<uint64_t>(yVal * SwIspStats::kYHistogramSize / (256 * 256 * (div)), stats.yHistogram.size() - 1)]'
+        '';
+        postInstall = (old.postInstall or "") + /* bash */ ''
+          install --mode=0644 ${tuning}/*.yaml "$out/share/libcamera/ipa/softisp/"
+        '';
+      });
     in
     {
       # Keep mainline ISYS and libcamera's software ISP instead of Facter's HAL stack.

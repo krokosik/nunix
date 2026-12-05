@@ -2,15 +2,15 @@
 
 `../cameras.nix` keeps the native IPU6 ISYS driver and libcamera software ISP.
 It adds OV5693 analogue binning, OV13858 rotation/flip controls, and the
-software ISP processing fixes from the pinned camera repository. IR is omitted.
-The patched libcamera is installed for camera tools and passed explicitly to
+factory tuning for the software ISP. IR is omitted.
+The tuned libcamera is installed for camera tools and passed explicitly to
 `services.pipewire.package`, which builds its camera SPA plugin against it.
 WirePlumber uses that same service package. The global package set keeps the
 standard libcamera and PipeWire, so GTK, Ghostty, FFmpeg and other applications
 do not rebuild merely because of the camera patches.
 
 Applications using cameras through PipeWire receive the tuned stream. Direct
-libcamera consumers must use the patched package explicitly. Installing the
+libcamera consumers must use the tuned package explicitly. Installing the
 `cam` tool alone would not tune PipeWire's camera capture.
 
 ## Calibration
@@ -22,19 +22,9 @@ driver MSI and extracts only:
 - `OV5693_MSHW0260_TGL.aiqb`
 - `OV13858_MSHW0261_TGL.aiqb`
 
-Libcamera 0.8.0 brought extensive changes in terms of software ISP
-and both the new features and patches don't work. Witout the patches
-I get:
-
-```
-[0:37:21.149815349] [42601] ERROR V4L2 v4l2_subdevice.cpp:1192 'ov13858 3-0010': Unable to get rectangle 0 on pad 0/0: Inappropriate ioctl for device
-[0:37:21.149870270] [42601]  WARN CameraSensor camera_sensor_legacy.cpp:904 'ov13858 3-0010': The analogue crop rectangle has been defaulted to the active area size
-```
-
-so for now an override pins version 0.7.2
-
 It generates `ov5693.yaml` and `ov13858.yaml` using the pinned repository's
-`factory-tuning.py`. They are installed into libcamera's own data directory,
+`factory-tuning.py`. The build updates the AWB mode name and adds zero CCM offsets for libcamera
+0.8.0. It installs the files under `share/libcamera/ipa/softisp`,
 so normal camera clients need no tuning environment variables. The original
 blobs are retained under `/etc/libcamera/surface-pro-8/aiqb` after deployment.
 They are tuning for the identified module variants, not a measurement of this
@@ -45,6 +35,19 @@ kernel patch programs that target after each mode table. The front tuning
 retains the generator's pedestal workaround. Factory color correction remains
 imperfect, and this software ISP does not provide the complete Windows lens
 shading, noise reduction, or sharpening pipeline.
+
+## Software ISP patches
+
+Libcamera 0.8.0 applies black-level correction before gains, keeps white balance
+gains separate from the color matrix, normalizes the statistics for 8-bit
+consumers, and uses libipa's Bayesian AWB and AGC. The new AGC replaces the
+previous proportional algorithm and its gain-floor workaround.
+
+The `isis` package prefers unpacked Bayer when both Bayer formats are available
+at the same capture size. Libcamera 0.8.0 selected packed Bayer on both sensors,
+and the IPU6 reported CSI-2 FIFO overflows during capture. The CPU debayer and
+statistics code bound their lookup indices because corrupt unpacked samples
+can carry nonzero padding bits.
 
 ## Kernel patches
 
