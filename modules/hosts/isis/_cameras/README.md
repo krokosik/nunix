@@ -49,6 +49,10 @@ and the IPU6 reported CSI-2 FIFO overflows during capture. The CPU debayer and
 statistics code bound their lookup indices because corrupt unpacked samples
 can carry nonzero padding bits.
 
+The rear sensor driver reports GRBG even when its hardware flips change the
+Bayer phase. The `isis` package applies the configured flip to the rear
+SoftISP input so that debayering and auto white balance use the actual phase.
+
 ## Kernel patches
 
 - `ov5693-surface-pro-8-binning.patch`: OV5693 portion of linux-surface PR
@@ -58,7 +62,7 @@ can carry nonzero padding bits.
   DMI-scoped clock-gating patch. The binned mode defaults to even Y offset
   (BGGR) and caps the calculated frame rate at 30 fps.
 - `ov13858-surface-rotation.patch`: rear rotation and Bayer-preserving sensor
-  flips from linux-surface PR
+  flip controls from linux-surface PR
   [2227](https://github.com/linux-surface/linux-surface/pull/2227), patch commit
   `3d5baacb32a70d974c5617b7f11911bdc5bb1565`.
   The DMI iteration hunk is omitted because Linux 7.3.1 already includes it.

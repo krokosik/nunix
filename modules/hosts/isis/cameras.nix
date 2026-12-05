@@ -22,6 +22,19 @@
           substituteInPlace src/libcamera/pipeline/simple/simple.cpp \
             --replace-fail '!curCfgPacked && newCfgPacked' 'curCfgPacked && !newCfgPacked'
 
+          # The Surface rear driver's flips change the Bayer phase without
+          # reporting it. Correct the SoftISP input before debayering and AWB.
+          substituteInPlace src/libcamera/pipeline/simple/simple.cpp \
+            --replace-fail 'ipa::softisp::IPAConfigInfo configInfo;' '
+              if (data->sensor_->model() == "ov13858" && format.code == pipeConfig->code) {
+                const Transform transform = config->combinedTransform();
+                const BayerFormat bayer = BayerFormat::fromPixelFormat(inputCfg.pixelFormat);
+                if (bayer.isValid() && data->sensor_->bayerOrder(transform) == bayer.order)
+                  inputCfg.pixelFormat = bayer.transform(transform).toPixelFormat();
+              }
+
+              ipa::softisp::IPAConfigInfo configInfo;'
+
           # Unpacked Bayer can carry invalid high bits on IPU6. Bound indices
           # before lookup so corrupt samples cannot read or write past a table.
           substituteInPlace src/libcamera/software_isp/debayer_cpu.cpp \
