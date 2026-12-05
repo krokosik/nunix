@@ -7,10 +7,14 @@
       ...
     }:
     let
-      inherit (lib.attrsets) attrNames;
+      inherit (lib.attrsets) attrNames optionalAttrs;
       inherit (lib.lists) singleton;
       inherit (lib.hm.dag) entryBetween;
-      inherit (lib.strings) escapeShellArg hasPrefix removePrefix;
+      inherit (lib.strings)
+        escapeShellArg
+        hasPrefix
+        removePrefix
+        ;
       vscode-extensions = pkgs.nix-vscode-extensions.vscode-marketplace-release;
       open-vsx = pkgs.nix-vscode-extensions.open-vsx-release;
       vscode-extensions-universal = pkgs.nix-vscode-extensions.vscode-marketplace-release-universal;
@@ -215,7 +219,19 @@
       # these come from https://github.com/nix-community/nix-vscode-extensions/tree/master/extensions
       rustExtensions = with vscode-extensions-universal; [
         rust-lang.rust-analyzer
-        vadimcn.vscode-lldb
+        (vadimcn.vscode-lldb.override {
+          # The pinned extension still reads stdenv.isDarwin in node_deps.nix.
+          callPackage =
+            path: args:
+            pkgs.callPackage path (
+              args
+              // optionalAttrs (baseNameOf path == "node_deps.nix") {
+                stdenv = pkgs.stdenv // {
+                  inherit (pkgs.stdenv.hostPlatform) isDarwin;
+                };
+              }
+            );
+        })
         (withoutDependiWelcome fill-labs.dependi)
       ];
 
