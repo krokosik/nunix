@@ -13,7 +13,7 @@
       inherit (lib.hm.dag) entryAfter;
       inherit (lib.lists) concatMap singleton;
       inherit (lib.meta) getExe getExe';
-      inherit (lib.modules) mkForce;
+      inherit (lib.modules) mkForce mkIf;
       inherit (lib.strings)
         concatMapStrings
         concatStringsSep
@@ -261,6 +261,10 @@
           ];
           enableMcpIntegration = config.programs.mcp.enable;
           context = environmentContext;
+
+          # Stylix still selects its generated theme through the OpenCode 1 option.
+          tui = mkIf (config.stylix.targets.opencode.enable or false) (mkForce { });
+          cli.theme.name = mkIf (config.stylix.targets.opencode.enable or false) "stylix";
 
           settings = {
             update = "disable";
