@@ -17,6 +17,7 @@
         run0 = {
           enable = true;
           sudo-shim.enable = true;
+          persistentAuth = true;
         };
 
         polkit = {
