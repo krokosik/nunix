@@ -41,6 +41,11 @@ runCommand "surface-pro-8-camera-tuning"
       blob="$blobs/''${sensor}_TGL.aiqb"
       test "$(head --bytes=4 "$blob")" = CPFF
       name="''${sensor%%_*}"
-      python3 ${cameraSource}/tools/factory-tuning.py "$blob" - "$out/''${name,,}.yaml"
+      tuningFile="$out/''${name,,}.yaml"
+      python3 ${cameraSource}/tools/factory-tuning.py "$blob" - "$tuningFile"
+      sed --in-place \
+        --expression='s/^        AwbAuto:$/        Auto:/' \
+        --expression='/^                  .*\]$/a\          offsets: [ 0, 0, 0 ]' \
+        "$tuningFile"
     done
   ''

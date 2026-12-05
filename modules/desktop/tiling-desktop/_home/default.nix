@@ -23,6 +23,9 @@ in
 
     configType = "lua";
 
+    # UWSM manages the graphical session and activation environment.
+    systemd.enable = false;
+
     settings.config.master.mfact = 0.5;
 
     extraConfig = mkAfter /* lua */ ''

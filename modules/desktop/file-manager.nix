@@ -1,6 +1,6 @@
 # File manager: dux-files by default; Nautilus stays available as an alternative
 # aspect (file-manager-nautilus) for hosts that want it.
-{ inputs, config, ... }:
+{ config, ... }:
 {
   flake.modules.nixos.file-manager-base =
     { config, lib, ... }:
@@ -27,32 +27,30 @@
       ...
     }:
     let
-      inherit (lib.modules) mkForce;
+      inherit (lib.lists) singleton;
+      inherit (lib.strings) replaceStrings;
+      pdfQmlImportPath = "${pkgs.qt6.qtwebengine}/${pkgs.qt6.qtbase.qtQmlPrefix}";
     in
     {
-      imports = [
-        config.flake.modules.nixos.file-manager-base
-        inputs.dux-files.nixosModules.dux-files
-      ];
+      imports = singleton config.flake.modules.nixos.file-manager-base;
 
       programs.dux-files = {
         enable = true;
-        # Keep the Go and Qt runtime paired with upstream's supported nixpkgs.
-        # The package wraps dfiles with bubblewrap, ffmpegthumbnailer and
-        # poppler-utils on PATH, and includes the Qt PDF preview module.
-        package = inputs.dux-files.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        # Include the Qt PDF QML module used for file previews.
+        package = pkgs.dux-files.overrideAttrs (old: {
+          postInstall =
+            replaceStrings
+              [ "--prefix PATH" ]
+              [
+                "--prefix NIXPKGS_QT6_QML_IMPORT_PATH : ${pdfQmlImportPath} --prefix PATH"
+              ]
+              old.postInstall;
+        });
         systemd.enable = true;
-        portal = {
-          enable = true;
-          preferred = true;
-          desktop = "hyprland";
-        };
+        portal.enable = true;
       };
 
-      # Upstream sets `path`, which pins PATH to quickshell and systemd's
-      # defaults. Desktop entries use bare Exec names, so launching the default
-      # app fails. Drop it to inherit the user manager's session PATH.
-      systemd.user.services.dfiles.environment.PATH = mkForce null;
+      xdg.portal.config.hyprland."org.freedesktop.impl.portal.FileChooser" = singleton "dfiles";
 
       services = {
         gvfs.enable = true;

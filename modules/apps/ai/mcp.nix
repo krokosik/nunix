@@ -4,7 +4,7 @@
     let
       inherit (lib.lists) singleton;
       inherit (lib.meta) getExe;
-      codebase-memory = pkgs.unstable.codebase-memory-mcp;
+      codebase-memory = pkgs.codebase-memory-mcp;
     in
     {
       home.packages = singleton codebase-memory;

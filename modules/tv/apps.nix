@@ -1,4 +1,3 @@
-{ inputs, ... }:
 {
   flake.modules.nixos.tv-apps =
     {
@@ -10,8 +9,7 @@
     let
       inherit (lib.lists) singleton;
       inherit (lib.meta) getExe;
-      tvPkgs = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-      inherit (tvPkgs.kdePackages) callPackage;
+      inherit (pkgs.kdePackages) callPackage;
 
       bigscreenUi = callPackage (
         {
@@ -95,6 +93,11 @@
     {
       services.flatpak.enable = true;
 
+      programs.moonlight-qt = {
+        enable = true;
+        capSysNice = false;
+      };
+
       home-manager.users.tv.systemd.user.services.flatpak-repo = {
         Unit.Description = "Add the per-user Flathub remote";
         Service = {
@@ -104,11 +107,10 @@
         Install.WantedBy = singleton "default.target";
       };
 
-      environment.systemPackages = with tvPkgs; [
+      environment.systemPackages = with pkgs; [
         auraBrowser
-        moonlight-qt
         jellyfin-desktop
-        vacuum-tube
+        pkgs.unstable.vacuum-tube
       ];
     };
 }

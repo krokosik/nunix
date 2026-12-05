@@ -6,8 +6,8 @@ Changes here use the `slop:` commit prefix.
 ## Composition
 
 - Skill packaging selects folders from non-flake `# AGENT SKILLS` inputs in
-  `flake.nix`, packages them with `ai/package-skills.nix` (`installAgentSkills` from nixpkgs-unstable, because the stable pin lacks
-  the hook), and fills `nunix.agentSkills.sources`. It imports `agent-skills`. Update a collection with
+  `flake.nix`, packages them with `ai/package-skills.nix` (`installAgentSkills` from nixpkgs),
+  and fills `nunix.agentSkills.sources`. It imports `agent-skills`. Update a collection with
   `nix flake update <input>`.
 - The shared `agent-skills` aspect defines `nunix.agentSkills.sources` and links each source into every
   enabled agent's skill directory. Modules register whole skill directories there; do not add per-agent links

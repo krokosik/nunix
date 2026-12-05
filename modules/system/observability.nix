@@ -516,10 +516,10 @@
             settings.Upload.URL = "http://${loopback}:9429/insert/journald";
           };
 
-          extraConfig = /* ini */ ''
-            SystemMaxUse=2G
-            SystemKeepFree=2G
-          '';
+          settings.Journal = {
+            SystemMaxUse = "2G";
+            SystemKeepFree = "2G";
+          };
         };
 
         services.vlagent = {

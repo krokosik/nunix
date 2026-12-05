@@ -12,9 +12,7 @@
       inherit (lib.lists) last singleton sort;
       inherit (lib.strings) match versionOlder;
       inherit (lib) tryEval;
-      # Use unstable packages for better kernel support
-      zfsPkgs = pkgs.unstable;
-      zfsPackage = zfsPkgs.zfs_unstable;
+      zfsPackage = pkgs.zfs_unstable;
 
       # Find latest available NixOS kernel compatible with ZFS
       zfsCompatibleKernelPackages = filterAttrs (
@@ -22,7 +20,7 @@
         (match "linux_[0-9]+_[0-9]+" name) != null
         && (tryEval kernelPackages).success
         && (!kernelPackages.${zfsPackage.kernelModuleAttribute}.meta.broken)
-      ) zfsPkgs.linuxKernel.packages;
+      ) pkgs.linuxKernel.packages;
       latestKernelPackage = last (
         sort (a: b: (versionOlder a.kernel.version b.kernel.version)) (
           attrValues zfsCompatibleKernelPackages

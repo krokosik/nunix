@@ -3,7 +3,7 @@
 
   inputs = {
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     # Module framework for the dendritic flake layout
     flake-parts = {
@@ -14,17 +14,9 @@
     # Recursively imports every module file in a directory tree
     import-tree.url = "github:vic/import-tree";
 
-    # TEMPORARY: Zotero only. Its Firefox ESR 140 base fails to compile on
-    # nixos-26.05 as of 2026-11-29 (certverifier errors against newer NSS,
-    # NixOS/nixpkgs#595119), so Hydra has no binary. This rev still has both
-    # cached. Drop the input once `zotero` on nixpkgs is substitutable again.
+    # Zotero only. The 26.11 GUI depends on a Firefox ESR 140 binary that
+    # nixpkgs marks insecure, and its FastMCP 3 package is broken with MCP 2.
     nixpkgs-zotero.url = "github:NixOS/nixpkgs/5b31ff946309736077f0c4ee23bb85d0a0a1c181";
-
-    # TEMPORARY: Obsidian only. 1.15.1 crashes with Electron 45.4.1, which
-    # nixos-unstable switched to on 2026-11-29. This is the unstable rev from
-    # before that bump (Electron 45.3.4, cached). Drop the input once
-    # `pkgs.unstable.obsidian` opens vaults again.
-    nixpkgs-obsidian.url = "github:NixOS/nixpkgs/2786a2a72088ecf32aea5b3ec52099e6a7cff78f";
 
     nix-vscode-extensions = {
       url = "github:nix-community/nix-vscode-extensions";
@@ -38,7 +30,7 @@
     # zotero-cli, its agent skill and the source of the Zotero Agent plugin
     zotero-mcp = {
       url = "github:54yyyu/zotero-mcp";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs.follows = "nixpkgs-zotero";
     };
 
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
@@ -123,17 +115,12 @@
     };
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     stylix = {
-      url = "github:nix-community/stylix/release-26.05";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    dms = {
-      url = "github:duxlabs-dev/dux-shell/v2.1.2";
+      url = "github:nix-community/stylix/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -142,18 +129,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    dux-files = {
-      url = "github:duxlabs-dev/dux-files/v2.1.2";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     dsearch = {
       url = "github:duxlabs-dev/dux-search/v2.1.1";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    dank-greeter = {
-      url = "github:duxlabs-dev/dux-greeter/v2.1.2";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -168,7 +145,7 @@
     };
 
     nixflix = {
-      url = "github:kiriwalawren/nixflix/v3.2.0";
+      url = "github:kiriwalawren/nixflix/v6.0.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

@@ -1,13 +1,6 @@
 {
   flake.modules.nixos.firewall =
-    {
-      config,
-      lib,
-      ...
-    }:
-    let
-      inherit (lib.modules) mkIf;
-    in
+    { config, ... }:
     {
       networking = {
         firewall = {
@@ -15,7 +8,7 @@
 
           # Tailscale and NetworkManager WireGuard can alter packet marks, making strict
           # reverse-path checks drop VPN replies arriving on the physical interface.
-          checkReversePath = mkIf config.networking.networkmanager.enable "loose";
+          checkReversePath = if config.networking.networkmanager.enable then "loose" else "strict";
         };
 
         nftables.enable = true;

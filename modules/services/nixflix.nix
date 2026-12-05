@@ -246,7 +246,7 @@
         vpn = {
           enable = true;
           wgConfFile = config.sops.secrets.nixflix_wireguard_conf.path;
-          accessibleFrom = [
+          allowedIngress = [
             "192.168.1.0/24"
             "127.0.0.0/8"
             "10.0.0.0/8"

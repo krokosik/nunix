@@ -24,7 +24,6 @@
           "rd.systemd.show_status=false"
           "rd.udev.log_level=0"
         ];
-        initrd.verbose = false;
         plymouth.enable = true;
       };
 

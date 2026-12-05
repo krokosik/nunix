@@ -17,16 +17,39 @@
         inherit cameraSource;
       };
       surfaceLibcamera = pkgs.libcamera.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [
-          "${cameraSource}/patches/libcamera/softisp-agc-proportional.patch"
-          "${cameraSource}/patches/libcamera/softisp-fix-black-level-order.patch"
-          "${cameraSource}/patches/libcamera/softisp-split-awb-from-ccm.patch"
-          "${cameraSource}/patches/libcamera/softisp-awb-use-libipa-bayes.patch"
-          "${cameraSource}/patches/libcamera/softisp-stats-sums-to-8bit.patch"
-          "${cameraSource}/patches/libcamera/softisp-agc-gain-floor.patch"
-        ];
+        postPatch = (old.postPatch or "") + /* bash */ ''
+          # Packed Bayer causes CSI-2 FIFO overflows on this Surface's IPU6.
+          substituteInPlace src/libcamera/pipeline/simple/simple.cpp \
+            --replace-fail '!curCfgPacked && newCfgPacked' 'curCfgPacked && !newCfgPacked'
+
+          # The Surface rear driver's flips change the Bayer phase without
+          # reporting it. Correct the SoftISP input before debayering and AWB.
+          substituteInPlace src/libcamera/pipeline/simple/simple.cpp \
+            --replace-fail 'ipa::softisp::IPAConfigInfo configInfo;' '
+              if (data->sensor_->model() == "ov13858" && format.code == pipeConfig->code) {
+                const Transform transform = config->combinedTransform();
+                const BayerFormat bayer = BayerFormat::fromPixelFormat(inputCfg.pixelFormat);
+                if (bayer.isValid() && data->sensor_->bayerOrder(transform) == bayer.order)
+                  inputCfg.pixelFormat = bayer.transform(transform).toPixelFormat();
+              }
+
+              ipa::softisp::IPAConfigInfo configInfo;'
+
+          # Unpacked Bayer can carry invalid high bits on IPU6. Bound indices
+          # before lookup so corrupt samples cannot read or write past a table.
+          substituteInPlace src/libcamera/software_isp/debayer_cpu.cpp \
+            --replace-fail 'blueCcm_[b_]' 'blueCcm_[std::min<unsigned int>(b_, blueCcm_.size() - 1)]' \
+            --replace-fail 'greenCcm_[g_]' 'greenCcm_[std::min<unsigned int>(g_, greenCcm_.size() - 1)]' \
+            --replace-fail 'redCcm_[r_]' 'redCcm_[std::min<unsigned int>(r_, redCcm_.size() - 1)]' \
+            --replace-fail 'blue_[b_]' 'blue_[std::min<unsigned int>(b_, blue_.size() - 1)]' \
+            --replace-fail 'green_[g_]' 'green_[std::min<unsigned int>(g_, green_.size() - 1)]' \
+            --replace-fail 'red_[r_]' 'red_[std::min<unsigned int>(r_, red_.size() - 1)]'
+          substituteInPlace src/libcamera/software_isp/swstats_cpu.cpp \
+            --replace-fail 'stats.yHistogram[yVal * SwIspStats::kYHistogramSize / (256 * 256 * (div))]' \
+                           'stats.yHistogram[std::min<uint64_t>(yVal * SwIspStats::kYHistogramSize / (256 * 256 * (div)), stats.yHistogram.size() - 1)]'
+        '';
         postInstall = (old.postInstall or "") + /* bash */ ''
-          install --mode=0644 ${tuning}/*.yaml "$out/share/libcamera/ipa/simple/"
+          install --mode=0644 ${tuning}/*.yaml "$out/share/libcamera/ipa/softisp/"
         '';
       });
     in

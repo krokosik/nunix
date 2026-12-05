@@ -13,16 +13,11 @@
       inherit (lib.modules) mkForce mkIf;
       secretspath = "${inputs.my-secrets}";
       cscliExe = getExe' config.services.crowdsec.package "cscli";
-      grepExe = getExe pkgs.gnugrep;
       jqExe = getExe pkgs.jq;
       run0Exe = getExe' config.systemd.package "run0";
     in
     {
       environment = {
-        etc."crowdsec/config.yaml".source =
-          (pkgs.formats.yaml { }).generate "crowdsec.yaml"
-            config.services.crowdsec.settings.general;
-
         etc."crowdsec/capi-whitelists.yaml".text = /* yaml */ ''
           cidrs:
             - 100.64.0.0/10
@@ -54,10 +49,10 @@
               "crowdsecurity/appsec-generic-rules"
             ];
 
-            appSecConfigs = singleton "crowdsecurity/appsec-default";
+            appsec-configs = singleton "crowdsecurity/appsec-default";
           };
 
-          localConfig.acquisitions = [
+          settings.acquisitions = [
             {
               source = "journalctl";
               journalctl_filter = singleton "_SYSTEMD_UNIT=sshd.service";
@@ -76,16 +71,17 @@
             }
           ];
 
-          settings = {
-            # broken conditional in upstream
-            # console.tokenFile = config.sops.secrets.crowdsec_console_token.path;
-            capi.credentialsFile = "/var/lib/crowdsec/state/online_api_credentials.yaml";
-            lapi.credentialsFile = "/var/lib/crowdsec/state/local_api_credentials.yaml";
-            general.api.server = {
-              enable = true;
-              listen_uri = "127.0.0.1:8420";
-              console_path = "/var/lib/crowdsec/state/console.yaml";
-              capi_whitelists_path = "/etc/crowdsec/capi-whitelists.yaml";
+          settings.config.api.server = {
+            enable = true;
+            listen_uri = "127.0.0.1:8420";
+            capi_whitelists_path = "/etc/crowdsec/capi-whitelists.yaml";
+            online_client = {
+              credentials_path = "${config.services.crowdsec.settings.config.config_paths.data_dir}/online_api_credentials.yaml";
+              sharing = true;
+              pull = {
+                community = true;
+                blocklists = true;
+              };
             };
           };
         };
@@ -123,10 +119,10 @@
               StateDirectory = "crowdsec";
             };
             postStart = /* bash */ ''
-              export USER=${config.users.users.crowdsec.name}
-              CSCLI="/run/current-system/sw/bin/cscli"
+              CSCLI="${cscliExe}"
 
-              if ! $CSCLI console status --output raw | ${grepExe} --quiet "true"; then
+              # Enroll only when CAPI confirms the engine is not enrolled.
+              if $CSCLI console status --output json | ${jqExe} --exit-status '.console.authenticated and (.console.enrolled == false)' > /dev/null; then
                 $CSCLI console enroll "$(< ${config.sops.secrets.crowdsec_console_token.path})" --name ${config.services.crowdsec.name}
               fi
 
@@ -154,6 +150,7 @@
             '';
           };
 
+        crowdsec-setup.serviceConfig.DynamicUser = mkForce false;
         crowdsec-update-hub.serviceConfig.DynamicUser = mkForce false;
         crowdsec-firewall-bouncer = {
           startLimitIntervalSec = mkForce 0;
@@ -165,6 +162,10 @@
         };
         crowdsec-firewall-bouncer-register.serviceConfig.DynamicUser = mkForce false;
       };
+
+      # Initialize console settings only when no existing configuration exists.
+      systemd.tmpfiles.settings."10-crowdsec".${config.services.crowdsec.settings.config.api.server.console_path}."f+".type =
+        "f";
 
       mkTraefikServices.crowdsec = {
         host = "127.0.0.1";
