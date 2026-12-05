@@ -22,6 +22,17 @@ driver MSI and extracts only:
 - `OV5693_MSHW0260_TGL.aiqb`
 - `OV13858_MSHW0261_TGL.aiqb`
 
+Libcamera 0.8.0 brought extensive changes in terms of software ISP
+and both the new features and patches don't work. Witout the patches
+I get:
+
+```
+[0:37:21.149815349] [42601] ERROR V4L2 v4l2_subdevice.cpp:1192 'ov13858 3-0010': Unable to get rectangle 0 on pad 0/0: Inappropriate ioctl for device
+[0:37:21.149870270] [42601]  WARN CameraSensor camera_sensor_legacy.cpp:904 'ov13858 3-0010': The analogue crop rectangle has been defaulted to the active area size
+```
+
+so for now an override pins version 0.7.2
+
 It generates `ov5693.yaml` and `ov13858.yaml` using the pinned repository's
 `factory-tuning.py`. They are installed into libcamera's own data directory,
 so normal camera clients need no tuning environment variables. The original

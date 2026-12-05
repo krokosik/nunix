@@ -16,19 +16,32 @@
       tuning = pkgs.callPackage ./_cameras/tuning.nix {
         inherit cameraSource;
       };
-      surfaceLibcamera = pkgs.libcamera.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [
-          "${cameraSource}/patches/libcamera/softisp-agc-proportional.patch"
-          "${cameraSource}/patches/libcamera/softisp-fix-black-level-order.patch"
-          "${cameraSource}/patches/libcamera/softisp-split-awb-from-ccm.patch"
-          "${cameraSource}/patches/libcamera/softisp-awb-use-libipa-bayes.patch"
-          "${cameraSource}/patches/libcamera/softisp-stats-sums-to-8bit.patch"
-          "${cameraSource}/patches/libcamera/softisp-agc-gain-floor.patch"
-        ];
-        postInstall = (old.postInstall or "") + /* bash */ ''
-          install --mode=0644 ${tuning}/*.yaml "$out/share/libcamera/ipa/simple/"
-        '';
-      });
+      surfaceLibcamera = pkgs.libcamera.overrideAttrs (
+        finalAttrs: old: {
+          patches = (old.patches or [ ]) ++ [
+            "${cameraSource}/patches/libcamera/softisp-agc-proportional.patch"
+            "${cameraSource}/patches/libcamera/softisp-fix-black-level-order.patch"
+            "${cameraSource}/patches/libcamera/softisp-split-awb-from-ccm.patch"
+            "${cameraSource}/patches/libcamera/softisp-awb-use-libipa-bayes.patch"
+            "${cameraSource}/patches/libcamera/softisp-stats-sums-to-8bit.patch"
+            "${cameraSource}/patches/libcamera/softisp-agc-gain-floor.patch"
+          ];
+          postInstall = (old.postInstall or "") + /* bash */ ''
+            install --mode=0644 ${tuning}/*.yaml "$out/share/libcamera/ipa/simple/"
+          '';
+
+          # patches need to be migrated to 0.8.0
+          version = "0.7.2";
+
+          src = pkgs.fetchFromGitLab {
+            domain = "gitlab.freedesktop.org";
+            owner = "camera";
+            repo = "libcamera";
+            tag = "v${finalAttrs.version}";
+            hash = "sha256-vhFkeT1j2KKm+CVvGrtH5BEYJSEdaX7N7DRdA0a9EWk=";
+          };
+        }
+      );
     in
     {
       # Keep mainline ISYS and libcamera's software ISP instead of Facter's HAL stack.
