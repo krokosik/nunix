@@ -75,13 +75,15 @@ in
 
       # The vault is synced by Syncthing; the server writes its Markdown cache
       # inside it.
-      systemd.tmpfiles.settings.litsearch = genAttrs [ "${vault}/.litsearch" "${vault}/.litsearch/md" ] (_: {
-        d = {
-          inherit user;
-          group = config.users.users.${user}.group;
-          mode = "0755";
-        };
-      });
+      systemd.tmpfiles.settings.litsearch =
+        genAttrs [ "${vault}/.litsearch" "${vault}/.litsearch/md" ]
+          (_: {
+            d = {
+              inherit user;
+              group = config.users.users.${user}.group;
+              mode = "0755";
+            };
+          });
 
       systemd = {
         # One CPU and memory budget, below interactive work.
