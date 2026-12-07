@@ -119,7 +119,7 @@ in
           };
 
           serviceConfig = {
-            ExecStart = "${getExe package} serve --bind ${address}:${toString litsearch.port} --vault ${vault} --state %S/litsearch --device ${litsearch.device}";
+            ExecStart = "${getExe package} serve --bind ${address}:${toString litsearch.port} --vault ${vault} --state-dir %S/litsearch --device ${litsearch.device}";
             User = user;
             Group = config.users.users.${user}.group;
             Slice = config.systemd.slices.litsearch.name;
