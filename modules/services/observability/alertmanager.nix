@@ -109,16 +109,20 @@
       # The chat ID is numeric in Alertmanager's schema. Substitute only the
       # placeholder at startup, keeping the actual value outside the Nix store.
       systemd.services.alertmanager = {
-        preStart = mkAfter /* bash */ ''
-          set -euo pipefail
-          chat_id="$(<"$CREDENTIALS_DIRECTORY/telegram_chat_id")"
-          [[ "$chat_id" =~ ^-?[0-9]+$ ]] || { echo "Invalid Telegram chat ID" >&2; exit 1; }
-          ${getExe' pkgs.gnused "sed"} "s/\"chat_id\":1/\"chat_id\":$chat_id/g" /tmp/alert-manager-substituted.yaml > /tmp/alert-manager-ready.yaml
-          ${getExe' pkgs.coreutils "mv"} /tmp/alert-manager-ready.yaml /tmp/alert-manager-substituted.yaml
-        '';
         wants = singleton "msmtpd.service";
         after = singleton "msmtpd.service";
         serviceConfig = {
+          ExecStartPre = mkAfter (
+            singleton (
+              pkgs.writeShellScript "alertmanager-telegram-chat-id" /* bash */ ''
+                set -euo pipefail
+                chat_id="$(<"$CREDENTIALS_DIRECTORY/telegram_chat_id")"
+                [[ "$chat_id" =~ ^-?[0-9]+$ ]] || { echo "Invalid Telegram chat ID" >&2; exit 1; }
+                ${getExe' pkgs.gnused "sed"} "s/\"chat_id\":1/\"chat_id\":$chat_id/g" /tmp/alert-manager-substituted.yaml > /tmp/alert-manager-ready.yaml
+                ${getExe' pkgs.coreutils "mv"} /tmp/alert-manager-ready.yaml /tmp/alert-manager-substituted.yaml
+              ''
+            )
+          );
           LoadCredential = singleton "telegram_chat_id:${config.sops.secrets.alertmanager_telegram_chat_id.path}";
           DynamicUser = mkForce false;
           User = "alertmanager";

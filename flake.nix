@@ -145,7 +145,7 @@
     };
 
     nixflix = {
-      url = "github:kiriwalawren/nixflix/v6.0.0";
+      url = "github:kiriwalawren/nixflix/main";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

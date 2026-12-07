@@ -8,7 +8,7 @@
       ...
     }:
     let
-      inherit (lib.attrsets) genAttrs optionalAttrs;
+      inherit (lib.attrsets) genAttrs;
       inherit (lib.lists) optionals singleton;
       inherit (lib.meta) getExe getExe';
       inherit (lib.modules) mkIf;
@@ -58,7 +58,7 @@
             apiKey._secret = config.sops.secrets.sonarr_api_key.path;
 
             hostConfig = {
-              authenticationMethod = "basic";
+              authenticationMethod = "external";
               password._secret = config.sops.secrets.sonarr_password.path;
             };
           };
@@ -314,20 +314,11 @@
               "radarr"
               "prowlarr"
             ]
-            (
-              name:
-              {
-                displayName = toUpper (substring 0 1 name) + substring 1 (-1) name;
-                displayGroup = "Arr";
-                accessGroup = "admins";
-              }
-              // optionalAttrs (name == "sonarr") {
-                basicAuth = {
-                  username = config.nixflix.sonarr.config.hostConfig.username;
-                  passwordSecretName = "sonarr_password";
-                };
-              }
-            )
+            (name: {
+              displayName = toUpper (substring 0 1 name) + substring 1 (-1) name;
+              displayGroup = "Arr";
+              accessGroup = "admins";
+            })
           )
           // {
             # The WebUI stays password-protected when accessed directly; the
