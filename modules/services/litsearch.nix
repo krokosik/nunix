@@ -12,7 +12,7 @@ let
     port = 18090;
     # "cpu" uses the stock cached onnxruntime. "cuda" adds the CUDA binary cache
     # and builds from a cudaSupport nixpkgs (see system/cuda.nix); no rebuild.
-    device = "cpu";
+    device = "cuda";
     # Inventory hosts allowed to reach the server over the tailnet.
     clients = [
       "horus"
