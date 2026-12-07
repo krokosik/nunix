@@ -23,7 +23,6 @@ in
         nixos.desktop
         nixos.tiling-desktop
         nixos.dsearch-indexer
-        nixos.litsearch-server
       ];
 
       desktop.windows.partition = {
