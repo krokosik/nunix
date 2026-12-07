@@ -1036,22 +1036,6 @@
         "type": "github"
       }
     },
-    "nixpkgs-zotero": {
-      "locked": {
-        "lastModified": 1795502373,
-        "narHash": "sha256-CiSQ3/bsP5gXG2SQzOgwhqwl9MkBRhQQqJd3YmpaYL4=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "5b31ff946309736077f0c4ee23bb85d0a0a1c181",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "5b31ff946309736077f0c4ee23bb85d0a0a1c181",
-        "type": "github"
-      }
-    },
     "nixpkgs_10": {
       "locked": {
         "lastModified": 1787736819,
@@ -1347,7 +1331,6 @@
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_8",
         "nixpkgs-unstable": "nixpkgs-unstable",
-        "nixpkgs-zotero": "nixpkgs-zotero",
         "obsidian-skills": "obsidian-skills",
         "omegaice-dotfiles": "omegaice-dotfiles",
         "rea-flake": "rea-flake",
@@ -1357,8 +1340,7 @@
         "stylix": "stylix",
         "tutor-skills": "tutor-skills",
         "voxtype": "voxtype",
-        "zen-browser": "zen-browser",
-        "zotero-mcp": "zotero-mcp"
+        "zen-browser": "zen-browser"
       }
     },
     "schematic-figure": {
@@ -1797,26 +1779,6 @@
       "original": {
         "owner": "0xc000022070",
         "repo": "zen-browser-flake",
-        "type": "github"
-      }
-    },
-    "zotero-mcp": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs-zotero"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796246268,
-        "narHash": "sha256-veL9jq29OQ9Cy907RKUbzufXhKnu4N7dW5F58hOZfIk=",
-        "owner": "54yyyu",
-        "repo": "zotero-mcp",
-        "rev": "c0193115e6023de267fa6ff22ba69aefb5c3ca5c",
-        "type": "github"
-      },
-      "original": {
-        "owner": "54yyyu",
-        "repo": "zotero-mcp",
         "type": "github"
       }
     }

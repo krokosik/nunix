@@ -289,20 +289,6 @@
       # XWayland activation can warp the pointer to the window center.
       focus_on_activate = false;
     }
-
-    # ZOTERO POPUP AND MAIN-WINDOW TAGGING
-    {
-      match.class = "Zotero";
-      tag = "+floating-window";
-    }
-    {
-      match.title = ".*( - Zotero)$";
-      tag = "-floating-window";
-    }
-    {
-      match.title = "Zotero";
-      tag = "-floating-window";
-    }
   ];
 
   wayland.windowManager.hyprland.settings.layer_rule = [

@@ -34,6 +34,5 @@ in
     # hm.hindsight
     hm.restic
     hm.syncthing
-    hm.zotero
   ];
 }

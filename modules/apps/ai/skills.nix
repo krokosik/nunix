@@ -79,11 +79,6 @@
           names = singleton "socratic-tutor";
         }
         {
-          pname = "zotero-mcp";
-          src = "${inputs.zotero-mcp}/src/zotero_mcp/skills";
-          names = singleton "zotero-cli";
-        }
-        {
           pname = "grafana";
           src = "${inputs.grafana-skills}/skills/grafana-core";
           names = singleton "dashboarding";

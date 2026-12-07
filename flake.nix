@@ -14,10 +14,6 @@
     # Recursively imports every module file in a directory tree
     import-tree.url = "github:vic/import-tree";
 
-    # Zotero only. The 26.11 GUI depends on a Firefox ESR 140 binary that
-    # nixpkgs marks insecure, and its FastMCP 3 package is broken with MCP 2.
-    nixpkgs-zotero.url = "github:NixOS/nixpkgs/5b31ff946309736077f0c4ee23bb85d0a0a1c181";
-
     nix-vscode-extensions = {
       url = "github:nix-community/nix-vscode-extensions";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -26,12 +22,6 @@
     # Keep upstream's nixpkgs pin so packages match Numtide's binary cache.
     llm-agents.url = "github:numtide/llm-agents.nix";
     rea-flake.url = "github:Fractal-Tess/rea-flake";
-
-    # zotero-cli, its agent skill and the source of the Zotero Agent plugin
-    zotero-mcp = {
-      url = "github:54yyyu/zotero-mcp";
-      inputs.nixpkgs.follows = "nixpkgs-zotero";
-    };
 
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
 

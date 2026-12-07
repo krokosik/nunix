@@ -57,12 +57,6 @@
             "*"
           ];
         };
-
-        zotmoov = {
-          path = "${config.xdg.userDirs.documents}/zotmoov";
-          inherit devices;
-          id = "itlxc-1b7cj";
-        };
       };
 
       # Stable 26.05 HM doesn't know about ignorePatterns. Evaluate on 26.11+.
