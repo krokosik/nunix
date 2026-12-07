@@ -23,6 +23,12 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
     rea-flake.url = "github:Fractal-Tess/rea-flake";
 
+    # Literature search over the Obsidian vault: server, client and agent skill
+    litsearch = {
+      url = "github:krokosik/litsearch";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
 
     nix-flatpak.url = "github:gmodena/nix-flatpak/v0.8.0";

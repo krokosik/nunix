@@ -45,6 +45,26 @@ coding-agent packages live in `_hindsight/`. For a new installation, run `just h
 Hindsight and the Home Manager Macierz client both use `strata_api_key` from `common/home.yaml`.
 The shared file includes lindbladian's system age recipient so Hindsight can load the key at boot.
 
+## litsearch (literature search) and CUDA
+
+`litsearch.nix` has `litsearch-server` (`lit serve` on lindbladian, imported by that host only) and HM `litsearch`
+(client, config file and agent skill, in `private-desktop`; replaces Zotero). Roles are constants at the top of the file
+(`host`, `port`, `device`, `clients`, `vaultName`); an assertion forces `host` to match the importing host. The server
+runs as the primary user with the vault read-only except `<vault>/.litsearch`, binds the Tailscale address, and denies
+tailnet traffic except from the `clients` hosts. Packages come from the `litsearch` flake input
+(`overlays.default`, `packages.<system>.{client,skill}`).
+
+`device` is the CPU/GPU switch. `"cpu"` (default) uses the stock cached onnxruntime. `"cuda"` makes the server import
+`system/cuda.nix` (`nixos.cuda`: `extra-substituters` for `cache.nixos-cuda.org`, and `_module.args.cudaPkgs`, a
+`cudaSupport = true` nixpkgs instance with a scoped unfree predicate and the litsearch overlay), builds from
+`cudaPkgs.litsearch-server`, and gives the unit the NVIDIA device nodes. The cached CUDA closure is about 6 GB. Changing
+the constant needs no compilation, but the system must trust the cache (applied by the switch itself; the first build may
+need `--extra-substituters`).
+
+Never use `.override { cudaSupport = true; }` on a package or on `pkgs.onnxruntime`: it changes the derivation hash, misses
+the binary caches and compiles onnxruntime for hours. Take packages from `cudaPkgs`, which is the same nixpkgs with the
+config set, so its hashes match the cache.
+
 ## Builder registry, client and cache
 
 `builder.nix` defines `nunix.builders.<h>` (port, systems, trustedClients) and aspects:

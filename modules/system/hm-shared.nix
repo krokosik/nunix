@@ -32,6 +32,7 @@ in
     hm.gh
     hm.gitea-cli
     # hm.hindsight
+    hm.litsearch
     hm.restic
     hm.syncthing
   ];
