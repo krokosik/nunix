@@ -14,8 +14,8 @@ in
   # Watches the vault and converts new or changed PDFs. BibLib and Syncthing
   # write PDFs flat into SYSTEM/BIBLIB through a temp file and a rename, which
   # a path unit sees as a directory entry change (the unit is not recursive, so
-  # this relies on the flat layout). A paper's note in ZETA/PAPERS can change
-  # its attachment link.
+  # this relies on the flat layout). Only PDFs matter, so only that directory is
+  # watched.
   config.flake.modules.nixos.litsearch-convert =
     {
       config,
@@ -95,8 +95,8 @@ in
           };
         };
 
-        # Fires when an entry appears, disappears or is renamed in either
-        # directory. bibliography.json and refs.bib live in SYSTEM/BIBLIB too, so
+        # Fires when an entry appears, disappears or is renamed in SYSTEM/BIBLIB.
+        # bibliography.json and refs.bib live in SYSTEM/BIBLIB too, so
         # every BibLib export triggers a run, which finds nothing to do. A trigger
         # while the service is active starts nothing: the path unit asks for a
         # start and systemd merges that into the running job, and nothing queues a
@@ -106,14 +106,11 @@ in
           description = "Convert PDFs when the vault's papers change";
           wantedBy = singleton "paths.target";
           pathConfig = {
-            PathChanged = [
-              "${vault}/SYSTEM/BIBLIB"
-              "${vault}/ZETA/PAPERS"
-            ];
+            PathChanged = "${vault}/SYSTEM/BIBLIB";
             # A failed path unit stops watching, so keep the limit well above a
             # bulk Syncthing import.
             TriggerLimitIntervalSec = "10s";
-            TriggerLimitBurst = 100;
+            TriggerLimitBurst = 200;
           };
         };
 

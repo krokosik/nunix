@@ -52,7 +52,7 @@ only; an assertion forces the importing host to match. The vault syncs through S
 `lit convert`; every other desktop gets the read-only `litsearch-client` package (OCR, no `convert`) from the HM
 aspect `litsearch` (`apps/ai/litsearch.nix`, picked by `osConfig.networking.hostName`), and the library host gets the
 full build, so each host has exactly one `lit`. Conversion is `litsearch-convert.service` (oneshot, hardened,
-`lit convert --follow`) started by a path unit on `SYSTEM/BIBLIB` and `ZETA/PAPERS`; there is no timer. Path units are
+`lit convert --follow`) started by a path unit on `SYSTEM/BIBLIB` only; there is no timer. Path units are
 not recursive, so this relies on the flat layout (`SYSTEM/BIBLIB/<key>.pdf`, written by temp file and rename). Every
 BibLib export rewrites `bibliography.json`/`refs.bib` there and triggers a cheap no-op run. A trigger while the
 service is active is not queued; `--follow` re-scans until nothing changed during a pass and waits for PDFs modified
