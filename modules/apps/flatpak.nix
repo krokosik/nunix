@@ -22,4 +22,23 @@
         };
       };
     };
+
+  flake.modules.homeManager.flatpak =
+    { lib, ... }:
+    let
+      inherit (lib.lists) singleton;
+      inherit (lib.modules) mkOptionDefault;
+    in
+    {
+      imports = singleton inputs.nix-flatpak.homeManagerModules.nix-flatpak;
+
+      services.flatpak = {
+        enable = true;
+        remotes = mkOptionDefault (singleton {
+          name = "artcraft-oci";
+          location = "https://getartcraft.com/artcraft-oci.flatpakrepo";
+        });
+        update.auto.enable = true;
+      };
+    };
 }

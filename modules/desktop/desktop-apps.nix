@@ -1,7 +1,25 @@
+{ config, ... }:
 {
   flake.modules.homeManager.desktop-apps =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
+    let
+      inherit (lib.lists) singleton;
+    in
     {
+      imports = singleton config.flake.modules.homeManager.flatpak;
+
+      services.flatpak.packages =
+        map
+          (name: {
+            appId = "ai.storyteller.${name}";
+            origin = "artcraft-oci";
+          })
+          [
+            "wordcraft"
+            "deckcraft"
+            "gridcraft"
+          ];
+
       home.packages = with pkgs; [
         imv
         mpv
