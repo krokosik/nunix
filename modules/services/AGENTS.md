@@ -45,6 +45,18 @@ coding-agent packages live in `_hindsight/`. For a new installation, run `just h
 Hindsight and the Home Manager Macierz client both use `strata_api_key` from `common/home.yaml`.
 The shared file includes lindbladian's system age recipient so Hindsight can load the key at boot.
 
+## Litsearch (paper conversion)
+
+`litsearch.nix` holds `libraryHost` (lindbladian) and the NixOS aspect `litsearch-convert`, imported by that host
+only; an assertion forces the importing host to match. The vault syncs through Syncthing, so only one host may run
+`lit convert`; every other desktop gets the read-only `litsearch-client` package from the HM aspect `litsearch`
+(`apps/ai/litsearch.nix`, picked by `osConfig.networking.hostName`), and the library host gets the full build, so
+each host has exactly one `lit`. Conversion is `litsearch-convert.service` (oneshot, hardened, 45 s debounce)
+started by a path unit on `SYSTEM/BIBLIB` and `ZETA/PAPERS` plus an hourly timer. Path units are not recursive:
+a PDF written later inside an existing paper folder, or replaced in place, is only caught by the timer, as is a
+trigger that arrives while a run is active. `lit convert` takes a per-host lock and defers PDFs modified in the last
+30 s. The lock and OCR models live in `~/.cache/{lit,pdf-inspector}`, shared with manual runs.
+
 ## Builder registry, client and cache
 
 `builder.nix` defines `nunix.builders.<h>` (port, systems, trustedClients) and aspects:
