@@ -11,10 +11,11 @@ in
   # Read by the Home Manager aspect to pick the package for each host.
   config.flake.nunix.litsearch = { inherit libraryHost; };
 
-  # Watches the vault and converts new or changed PDFs. A systemd path unit is
-  # not recursive: it sees new entries in SYSTEM/BIBLIB (a new paper's folder)
-  # and in ZETA/PAPERS (its note), but not a PDF written later inside an
-  # existing folder, nor one replaced in place. The timer covers those.
+  # Watches the vault and converts new or changed PDFs. BibLib and Syncthing
+  # write PDFs flat into SYSTEM/BIBLIB through a temp file and a rename, which
+  # a path unit sees as a directory entry change (the unit is not recursive, so
+  # this relies on the flat layout). A paper's note in ZETA/PAPERS can change
+  # its attachment link.
   config.flake.modules.nixos.litsearch-convert =
     {
       config,
@@ -58,12 +59,11 @@ in
             MemoryHigh = "3G";
             CPUQuota = "200%";
 
-            # Debounce: a paper adds a note, a folder and then its PDF within
-            # seconds, and further triggers during this wait are absorbed. What is
-            # still being written after it is deferred by `--settle-secs`.
-            ExecStartPre = "${getExe' pkgs.coreutils "sleep"} 45";
-            # The JSON summary and progress lines go to the journal.
-            ExecStart = "${lit} --vault ${vault} convert --ocr auto --settle-secs 30";
+            # No debounce sleep. A PDF changed in the last 30 s is deferred, and
+            # --follow waits for it to settle and re-scans when the vault changed
+            # during the run (see the path unit). The JSON summary and progress
+            # lines go to the journal.
+            ExecStart = "${lit} --vault ${vault} convert --ocr auto --settle-secs 30 --follow";
 
             # HARDENING
             # The first OCR run downloads models, so the network stays open. No
@@ -96,8 +96,12 @@ in
         };
 
         # Fires when an entry appears, disappears or is renamed in either
-        # directory. A trigger while the service runs starts nothing new (the
-        # service is already active) and is not queued; the timer catches up.
+        # directory. bibliography.json and refs.bib live in SYSTEM/BIBLIB too, so
+        # every BibLib export triggers a run, which finds nothing to do. A trigger
+        # while the service is active starts nothing: the path unit asks for a
+        # start and systemd merges that into the running job, and nothing queues a
+        # second one. `lit convert --follow` covers it by re-scanning until nothing
+        # changed during a pass, so no change is left unconverted.
         paths.litsearch-convert = {
           description = "Convert PDFs when the vault's papers change";
           wantedBy = singleton "paths.target";
@@ -110,18 +114,6 @@ in
             # bulk Syncthing import.
             TriggerLimitIntervalSec = "10s";
             TriggerLimitBurst = 100;
-          };
-        };
-
-        # Catches PDFs replaced in place or added inside an existing folder,
-        # papers deferred while being written, and triggers lost during a run.
-        timers.litsearch-convert = {
-          description = "Hourly vault conversion sweep";
-          wantedBy = singleton "timers.target";
-          timerConfig = {
-            OnCalendar = "hourly";
-            Persistent = true;
-            RandomizedDelaySec = "10min";
           };
         };
 
