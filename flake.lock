@@ -707,11 +707,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796651902,
-        "narHash": "sha256-Z9tyoZQhzBpwc7/7WwosF0rtYgC5dz1QXNQSbUCTzW0=",
+        "lastModified": 1796744041,
+        "narHash": "sha256-SipuAp0usXtjFIlPwC030+RXFsfe0UszVcXw4HIlM4Q=",
         "owner": "krokosik",
         "repo": "litsearch",
-        "rev": "6c3489643d4cfac7706c1e586caf82420ead930c",
+        "rev": "a94b8446a0d442e2ff29254c4e925f4e02f99de3",
         "type": "github"
       },
       "original": {
