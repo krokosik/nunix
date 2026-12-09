@@ -17,6 +17,8 @@ in
 
   flake.modules.homeManager.shared-desktop.imports = [
     hm.desktop-apps
+    hm.officecraft-flatpak
+    hm.solidcraft-flatpak
     hm.ghostty
     hm.neovim
     hm.quiet-vt
