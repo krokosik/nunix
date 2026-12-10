@@ -27,14 +27,17 @@
 
           # Some Flatpaks persist their sandbox home. Home-relative theme symlinks become
           # stale across Home Manager generations and collide with Flatpak's filesystem setup.
-          xdg.dataFile."flatpak/overrides/global".text = mkForce /* ini */ ''
-            [Context]
-            filesystems=${osConfig.environment.etc."stylix/${config.home.username}".source}:ro;
+          xdg.dataFile."flatpak/overrides/global" = {
+            force = true;
+            text = mkForce /* ini */ ''
+              [Context]
+              filesystems=${osConfig.environment.etc."stylix/${config.home.username}".source}:ro;
 
-            [Environment]
-            GTK_THEME=${config.gtk.theme.name}
-            GTK_DATA_PREFIX=${osConfig.environment.etc."stylix/${config.home.username}".source}
-          '';
+              [Environment]
+              GTK_THEME=${config.gtk.theme.name}
+              GTK_DATA_PREFIX=${osConfig.environment.etc."stylix/${config.home.username}".source}
+            '';
+          };
         }
       );
 
