@@ -5,10 +5,7 @@ let
 in
 {
   flake.modules.nixos.horus =
-    { config, lib, ... }:
-    let
-      inherit (lib.lists) singleton;
-    in
+    { config, ... }:
     {
       imports = [
         inputs.nixos-hardware.nixosModules.lenovo-legion-15ach6h-nvidia
@@ -49,9 +46,6 @@ in
             "nvidia_drm"
           ];
         };
-
-        # support building for anubis
-        binfmt.emulatedSystems = singleton "aarch64-linux";
       };
 
       home-manager = {
