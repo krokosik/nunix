@@ -1,3 +1,8 @@
+let
+  inherit (builtins) fromJSON;
+
+  borderColor = fromJSON "\"\\u001b[90m\"";
+in
 {
   flake.modules.homeManager.fastfetch = {
     programs.fastfetch = {
@@ -12,7 +17,7 @@
           "break"
           {
             type = "custom";
-            format = "\u001b[90m┌──────────────────────Hardware──────────────────────┐";
+            format = "${borderColor}┌──────────────────────Hardware──────────────────────┐";
           }
           {
             type = "host";
@@ -53,12 +58,12 @@
           }
           {
             type = "custom";
-            format = "\u001b[90m└────────────────────────────────────────────────────┘";
+            format = "${borderColor}└────────────────────────────────────────────────────┘";
           }
           "break"
           {
             type = "custom";
-            format = "\u001b[90m┌──────────────────────Software──────────────────────┐";
+            format = "${borderColor}┌──────────────────────Software──────────────────────┐";
           }
           {
             type = "os";
@@ -118,12 +123,12 @@
           }
           {
             type = "custom";
-            format = "\u001b[90m└────────────────────────────────────────────────────┘";
+            format = "${borderColor}└────────────────────────────────────────────────────┘";
           }
           "break"
           {
             type = "custom";
-            format = "\u001b[90m┌────────────────Age / Uptime / Update───────────────┐";
+            format = "${borderColor}┌────────────────Age / Uptime / Update───────────────┐";
           }
           {
             type = "command";
@@ -138,7 +143,7 @@
           }
           {
             type = "custom";
-            format = "\u001b[90m└────────────────────────────────────────────────────┘";
+            format = "${borderColor}└────────────────────────────────────────────────────┘";
           }
           "break"
         ];
