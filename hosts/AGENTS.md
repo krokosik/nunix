@@ -39,7 +39,7 @@ that never existed.
 - `anubis`: aarch64 OCI edge server (HAProxy, CrowdSec, WireGuard edge). Built on lindbladian via binfmt.
 - `lindbladian`: workstation (`nunix.workstations.lindbladian = { }`), build host, Hindsight worker,
   Sunshine, fleet CI. Primary user is `wkrokosz`, not the default.
-- `horus`: Legion laptop desktop with `_apps` (autostart) as a sharedModule.
+- `horus`: Legion laptop desktop; shared Home Manager configuration sets ordered primary monitor descriptions.
 - `isis`: Surface Pro tablet; `tablet-mode`, `surface`, `surface-cameras` (see `modules/surface/_cameras/README.md`).
 - To swap a desktop host to another DE, replace its `tiling-desktop` import (see `modules/desktop/AGENTS.md`).
 

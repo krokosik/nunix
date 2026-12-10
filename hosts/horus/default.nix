@@ -1,6 +1,7 @@
 { config, inputs, ... }:
 let
   inherit (config.flake.modules) nixos;
+  hyprlandPrimaryMonitor = config.flake.modules.homeManager.hyprland-primary-monitor;
 in
 {
   flake.modules.nixos.horus =
@@ -54,8 +55,16 @@ in
       };
 
       home-manager = {
-        # Machine-specific layout and apps for every user
-        sharedModules = singleton ./_apps;
+        # Monitor layout for every user
+        sharedModules = [
+          hyprlandPrimaryMonitor
+          {
+            desktop.hyprland.primaryMonitors = [
+              "Dell Inc. DELL S2725QS 3H8D364"
+              "BOE 0x0A1C"
+            ];
+          }
+        ];
 
         users.${config.nunix.self.user}.imports = [
           inputs.self.modules.homeManager.private-desktop
