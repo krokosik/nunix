@@ -1,5 +1,5 @@
 # Fleet inventory: flake-level data (each host sets its own entry in
-# modules/hosts/<h>/default.nix), exposed read-only to every NixOS host.
+# hosts/<h>/default.nix), exposed read-only to every NixOS host.
 { config, lib, ... }:
 let
   inherit (lib.options) mkOption;

@@ -45,7 +45,7 @@ procedures are in `README.md`.
 
 ## How a host composes aspects
 
-`modules/hosts/<h>/default.nix` defines `flake.modules.nixos.<h>`, whose `imports`
+`hosts/<h>/default.nix` defines `flake.modules.nixos.<h>`, whose `imports`
 pick aspects: base (`desktop` or `server`, which include `common`), desktop
 environment (`tiling-desktop`), hardware, services. It also sets
 `nunix.hosts.<h>` and calls `config.flake.lib.mkNixos "<system>" "<h>"`. `mkNixos`

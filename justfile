@@ -126,4 +126,4 @@ delete-broken-derivations depth="1":
 
 [group("nixos deploy")]
 deploy-new host:
-    nix run github:nix-community/nixos-anywhere -- --generate-hardware-config nixos-facter ./modules/hosts/{{host}}/facter.json --flake .#{{host}} --target-host {{host}} --extra-files /tmp/nixos-anywhere-extra
+    nix run github:nix-community/nixos-anywhere -- --generate-hardware-config nixos-facter ./hosts/{{host}}/facter.json --flake .#{{host}} --target-host {{host}} --extra-files /tmp/nixos-anywhere-extra

@@ -18,7 +18,7 @@ Aspects for graphical machines (horus, isis, lindbladian) and a few reused by os
 
 ## Swapping the desktop environment
 
-A host picks its DE with one import in `modules/hosts/<h>/default.nix`: `nixos.tiling-desktop`.
+A host picks its DE with one import in `hosts/<h>/default.nix`: `nixos.tiling-desktop`.
 To move a host to another DE, add a new aspect (for example `nixos.gnome-desktop` that sets
 `home-manager.sharedModules` the way `tiling-desktop/default.nix` does) and replace that import.
 Keep DE-specific config out of `desktop.nix`.

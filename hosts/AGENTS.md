@@ -1,4 +1,4 @@
-# modules/hosts
+# hosts
 
 One directory per host. Every `.nix` file in `<h>/` contributes to the same aspect
 `flake.modules.nixos.<h>` (an intentional collector), so a host can be split across files.
@@ -19,7 +19,7 @@ One directory per host. Every `.nix` file in `<h>/` contributes to the same aspe
 There is no scaffold recipe: `just new-host` was removed because it referenced a flake template
 that never existed.
 
-1. `mkdir modules/hosts/<h>`; write `default.nix` modelled on a similar host
+1. `mkdir hosts/<h>`; write `default.nix` modelled on a similar host
    (`anubis` for a server, `isis` for a laptop, `lindbladian` for a workstation).
    Import `desktop` or `server` plus a boot aspect (`boot` or `boot-limine`), `bare-metal`
    for physical machines, `zfs` if used.

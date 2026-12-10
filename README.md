@@ -11,7 +11,7 @@ flake-parts module loaded by import-tree, and features are aspects
 rules are in [AGENTS.md](AGENTS.md); each folder has its own `AGENTS.md`:
 
 - [modules/nix](modules/nix/AGENTS.md): flake-parts, `mkNixos`, deploy-rs, rescue ISO, devShell.
-- [modules/hosts](modules/hosts/AGENTS.md): one directory per host, and how to add one.
+- [hosts](hosts/AGENTS.md): one directory per host, and how to add one.
 - [modules/system](modules/system/AGENTS.md): base aspects, Home Manager wiring, home declutter log.
 - [modules/desktop](modules/desktop/AGENTS.md): desktop base, tiling desktop, workstations, tablet mode.
 - [modules/server](modules/server/AGENTS.md): server base and the ingress WireGuard tunnel.
@@ -23,7 +23,7 @@ Common commands are in the `justfile` (`just --list`). Enter the dev shell with 
 
 ## Adding a host
 
-See [modules/hosts/AGENTS.md](modules/hosts/AGENTS.md) for the module side. Then:
+See [hosts/AGENTS.md](hosts/AGENTS.md) for the module side. Then:
 
 1. Add sops keys (see the install steps below).
 2. Install per [General Install Procedures](#general-install-procedures).
@@ -34,7 +34,7 @@ See [modules/hosts/AGENTS.md](modules/hosts/AGENTS.md) for the module side. Then
 
 1. Generate hostId (for ZFS systems): `head -c4 /dev/urandom | od -A none -t x4`
 2. Hetzner VMs apparently require grub instead of systemd-boot (as of 2025-08)
-3. Set `user` in the host's `nunix.hosts.<h>` entry (`modules/hosts/<h>/default.nix`) to override the default krokosik.
+3. Set `user` in the host's `nunix.hosts.<h>` entry (`hosts/<h>/default.nix`) to override the default krokosik.
 4. For hosts with automatic secure boot setup (limine), disable secure boot before hand and make sure it is in setup mode if available in UEFI.
 5. You can enroll the cryptroot passphrase in TPM2 via if SB is enabled. You should then switch from autologin to greeter auth (also do cryptswap if used). The id can be read by checking which partition is needed using `lsblk -f` and then comparing to symlinks in `/dev/disk/by-id`:
 ```shell
@@ -49,7 +49,7 @@ run0 systemd-cryptenroll \
 1. Create new (Ubuntu is fine) cloud server. Add one of the public keys. Adjust
    DNS 'A' records if needed.
 2. SSH into the new box and update the disk device name(s) and partition layout
-   (if needed) in modules/hosts/<host>/disko-config.nix.
+   (if needed) in hosts/<host>/disko-config.nix.
 3. Make sure the hostname and username are set in the same way as for the target host, so that connecting via ssh keeps working.
 4. Prepare an ssh key and setup secrets in `nunix-secrets`:
 ```bash
