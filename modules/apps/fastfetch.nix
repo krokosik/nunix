@@ -76,30 +76,19 @@ in
             keyColor = "yellow";
           }
           {
-            type = "packages";
-            key = "│ ├󰏖";
-            keyColor = "yellow";
-          }
-          {
-            type = "shell";
-            key = "└ └";
-            keyColor = "yellow";
-          }
-          "break"
-          {
-            type = "kernel";
-            key = "│ ├";
-            keyColor = "blue";
-          }
-          {
             type = "wm";
             key = "│ ├";
             keyColor = "blue";
           }
           {
             type = "de";
-            key = " DE";
+            key = "│ ├ DE";
             keyColor = "blue";
+          }
+          {
+            type = "shell";
+            key = "│ ├";
+            keyColor = "yellow";
           }
           {
             type = "terminal";
