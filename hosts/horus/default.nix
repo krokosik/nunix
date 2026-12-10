@@ -17,6 +17,8 @@ in
         nixos.bare-metal
         nixos.desktop
         nixos.tiling-desktop
+        nixos.udmabuf
+        nixos.nvidia-fbcon-resolution
       ];
       hardware = {
         facter.reportPath = ./facter.json;

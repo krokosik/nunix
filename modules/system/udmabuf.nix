@@ -1,5 +1,6 @@
+{ ... }:
 {
-  flake.modules.nixos.horus =
+  flake.modules.nixos.udmabuf =
     { lib, pkgs, ... }:
     let
       inherit (lib.lists) singleton;
