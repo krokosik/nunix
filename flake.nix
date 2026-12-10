@@ -168,5 +168,12 @@
     authentik-nix.url = "github:nix-community/authentik-nix/version/2026.8.5";
   };
 
-  outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);
+  outputs =
+    inputs:
+    inputs.flake-parts.lib.mkFlake { inherit inputs; } (
+      inputs.import-tree [
+        ./modules
+        ./hosts
+      ]
+    );
 }
