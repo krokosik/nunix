@@ -1,6 +1,6 @@
 { ... }:
 {
-  flake.modules.nixos.isis =
+  flake.modules.nixos.surface-cameras =
     {
       config,
       lib,

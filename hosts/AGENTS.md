@@ -40,7 +40,7 @@ that never existed.
 - `lindbladian`: workstation (`nunix.workstations.lindbladian = { }`), build host, Hindsight worker,
   Sunshine, fleet CI. Primary user is `wkrokosz`, not the default.
 - `horus`: Legion laptop desktop with `_apps` (autostart) as a sharedModule.
-- `isis`: Surface Pro tablet; `tablet-mode`, `_cameras` (see its README), `_iptsd`, `_patches`.
+- `isis`: Surface Pro tablet; `tablet-mode`, `surface`, `surface-cameras` (see `modules/surface/_cameras/README.md`).
 - To swap a desktop host to another DE, replace its `tiling-desktop` import (see `modules/desktop/AGENTS.md`).
 
 ## Gotchas

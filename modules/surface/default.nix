@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake.modules.nixos.isis =
+  flake.modules.nixos.surface =
     {
       config,
       lib,
@@ -11,6 +11,8 @@
       inherit (lib.lists) singleton;
     in
     {
+      imports = singleton inputs.nixos-hardware.nixosModules.microsoft-surface-pro-intel;
+
       # INPUT
       services.iptsd = {
         enable = true;
@@ -53,6 +55,7 @@
       # FIRMWARE AND TOOLS
       hardware = {
         cpu.intel.updateMicrocode = true;
+        microsoft-surface.kernelVersion = "stable";
 
         enableRedistributableFirmware = true;
 
@@ -60,8 +63,8 @@
         sensor.iio.enable = true;
       };
 
-      # # iptsd exposes virtual input devices. Applications need libwacom's Surface
-      # # bus support as well as its tablet definitions. Keep this override host-local.
+      # iptsd exposes virtual input devices. Applications need libwacom's Surface
+      # bus support as well as its tablet definitions.
       nixpkgs.overlays = singleton (
         _final: prev: {
           libwacom = prev.callPackage "${inputs.nixpkgs}/pkgs/by-name/li/libwacom-surface/package.nix" {

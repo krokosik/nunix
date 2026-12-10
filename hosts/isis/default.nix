@@ -10,7 +10,8 @@ in
     in
     {
       imports = [
-        inputs.nixos-hardware.nixosModules.microsoft-surface-pro-intel
+        nixos.surface
+        nixos.surface-cameras
         nixos.tablet-mode
         nixos.media-share
         nixos.btop-intel-gpu
@@ -21,10 +22,7 @@ in
         nixos.tiling-desktop
       ];
 
-      hardware = {
-        facter.reportPath = ./facter.json;
-        microsoft-surface.kernelVersion = "stable";
-      };
+      hardware.facter.reportPath = ./facter.json;
 
       extraUsers = singleton "guest";
 
