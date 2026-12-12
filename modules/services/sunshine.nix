@@ -145,8 +145,9 @@
         sunshine = {
           wantedBy = mkForce (singleton "default.target");
           partOf = mkForce [ ];
-          wants = mkForce [ ];
-          after = mkForce [ ];
+          # Not partOf the link: it is a oneshot, and restarting Sunshine would drop live streams.
+          wants = mkForce (singleton "${waylandLink}-link.service");
+          after = mkForce (singleton "${waylandLink}-link.service");
           environment = {
             LD_LIBRARY_PATH = "/run/opengl-driver/lib";
             WAYLAND_DISPLAY = waylandLink;
