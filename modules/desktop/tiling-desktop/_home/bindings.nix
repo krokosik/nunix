@@ -74,13 +74,8 @@ in
 
     # POMODORO
     (mkExecBind "SUPER + CTRL + P" "dms ipc call pomodoroTimer toggleTimer" "Start or pause Pomodoro")
-    (mkExecBind "SUPER + CTRL + SHIFT + P" "dms ipc call pomodoroTimer resetTimer" "Reset Pomodoro")
-    (mkExecBind "SUPER + ALT + P" "dms ipc call pomodoroTimer startWork" "Start Pomodoro work session")
-    (mkExecBind "SUPER + ALT + B" "dms ipc call pomodoroTimer startShortBreak"
-      "Start Pomodoro short break"
-    )
-    (mkExecBind "SUPER + CTRL + ALT + B" "dms ipc call pomodoroTimer startLongBreak"
-      "Start Pomodoro long break"
+    (mkExecBind "SUPER + ALT + P" "dms ipc call widget toggle dankPomodoroTimer"
+      "Toggle Pomodoro widget"
     )
 
     # WORKSPACE MANAGEMENT
