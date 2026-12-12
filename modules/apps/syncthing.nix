@@ -28,6 +28,18 @@
           path = "${config.xdg.userDirs.documents}/vault";
           inherit devices;
           id = "7nqdz-vurey";
+
+          # Obsidian rewrites these on every device, which causes sync conflicts.
+          # The Android phone's .stignore is not managed here, keep it in sync by hand.
+          ignorePatterns = [
+            "/.obsidian/workspace.json"
+            "/.obsidian/workspace-mobile.json"
+            "/.obsidian/plugins/novel-word-count/data.json"
+            "/.obsidian/plugins/custom-sort/data.json"
+            "/.obsidian/plugins/iconic/data.json*"
+            # (?d): Syncthing may delete these when they block removing a directory.
+            "(?d)*.sync-conflict-*"
+          ];
         };
 
         dms-hypr = {
