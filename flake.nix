@@ -64,6 +64,11 @@
       flake = false;
     };
 
+    ncro = {
+      url = "github:manic-systems/ncro/v2.4.0";
+      flake = false;
+    };
+
     # AGENT SKILLS
     grafana-skills = {
       url = "github:grafana/skills";

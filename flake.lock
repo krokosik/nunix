@@ -789,6 +789,23 @@
         "url": "ssh://git@github-secrets/krokosik/nunix-secrets.git"
       }
     },
+    "ncro": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1791376630,
+        "narHash": "sha256-xuMwlDKryFsd+wYA1sQSJZWoU4f+c3/tqs2rb8sSfXg=",
+        "owner": "manic-systems",
+        "repo": "ncro",
+        "rev": "b79d4d48ed92d05fc0708f5f9057dd369b44904e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "manic-systems",
+        "ref": "v2.4.0",
+        "repo": "ncro",
+        "type": "github"
+      }
+    },
     "niks3": {
       "inputs": {
         "nixpkgs": [
@@ -1359,6 +1376,7 @@
         "llm-agents": "llm-agents",
         "mattstruble-skills": "mattstruble-skills",
         "my-secrets": "my-secrets",
+        "ncro": "ncro",
         "niks3": "niks3",
         "nix-flatpak": "nix-flatpak",
         "nix-grpc-store": "nix-grpc-store",
