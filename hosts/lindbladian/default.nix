@@ -64,12 +64,23 @@ in
 
       stylix.image = mkForce ../../wallpapers/wallpaper_thz.jpg;
 
-      home-manager.users.${config.nunix.self.user}.imports = [
-        inputs.self.modules.homeManager.private-desktop
-        inputs.self.modules.homeManager.rea
-        inputs.self.modules.homeManager.computer-use
-        inputs.self.modules.homeManager.agent-workspace
-      ];
+      home-manager.users.${config.nunix.self.user} =
+        { config, ... }:
+        {
+          imports = [
+            inputs.self.modules.homeManager.private-desktop
+            inputs.self.modules.homeManager.rea
+            inputs.self.modules.homeManager.computer-use
+            inputs.self.modules.homeManager.agent-workspace
+            inputs.self.modules.homeManager.dcal-export
+          ];
+
+          # Obsidian reads the calendar from the vault
+          services.dcal-export = {
+            enable = true;
+            outputFile = "${config.xdg.userDirs.documents}/vault/SYSTEM/CALENDAR/events.json";
+          };
+        };
 
       services = {
         # COMPUTER USE ACCESSIBILITY

@@ -9,6 +9,7 @@
         bluetooth
         kdeconnect
         dsearch
+        dcal
         aptos
         brightness
         desktop-packages
