@@ -39,6 +39,7 @@
       mkTraefikServices.psitransfer = {
         port = config.mkContainerServices.psitransfer.port;
         public = true;
+        botChallenge = true;
       };
 
       mkAuthentik.forwardAuthApps.psitransfer = {

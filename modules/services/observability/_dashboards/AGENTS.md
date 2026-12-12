@@ -14,6 +14,12 @@ linked through `externalSkills` in `home-manager/private/common/slop.nix`.
   sources and scopes queries. For imported dashboards, prefer focused changes
   there over rewriting upstream JSON. For dashboards authored here, edit the
   JSON directly. Check the prepared output as well as the source.
+- Dashboards in the `native` list of `../prepare-dashboards.jq`
+  (`crowdsec-*.json`) are authored here in final provisioned form and pass
+  through unchanged: set their datasource uids, variables and host defaults in
+  the JSON itself. `crowdsec-attacks.json` is ported from
+  priyankub/crowdsec_grafana_dash (MIT) to the PostgreSQL `crowdsecdb`
+  datasource; edit its SQL directly.
 - Preserve dashboard UIDs, filenames and existing panel IDs when possible so
   links continue to work. Dashboard UIDs must be unique across this directory;
   panel IDs must be unique within each dashboard, including collapsed rows.

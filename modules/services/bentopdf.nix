@@ -24,6 +24,7 @@
         port = config.mkContainerServices.bentopdf.port;
         public = true;
         subdomain = "pdf";
+        botChallenge = true;
       };
 
       mkAuthentik.forwardAuthApps.bentopdf = {

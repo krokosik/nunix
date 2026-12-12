@@ -7,8 +7,8 @@ Aspects for servers (osiris, anubis).
 - The `nixos.server` base composes common server features, including the
   read-only builder cache, SSH, Tailscale SSH and shared administration tools.
   Add a feature for all servers through this base.
-- Public ingress WireGuard is opt-in per host through `mkIngressWireguard`;
-  operational details follow below.
+- Public ingress WireGuard is opt-in per host by registering in
+  `nunix.ingress.edge` or `nunix.ingress.origin`; operational details follow below.
 
 ## Adding an aspect
 
@@ -21,9 +21,18 @@ Grep the name, add `server/<name>.nix`, import it from `server.nix` or one host.
 
 # Public ingress tunnel
 
-`ingress-wireguard.nix` owns the WireGuard interface, addresses, peer configuration,
-firewall rules, QUIC forwarding, and reply routing. Both hosts opt in through
-`mkIngressWireguard` in their host configuration.
+The `ingress/` feature has two aspects, `ingress-edge` and `ingress-origin`.
+Hosts register in their host file, like builders and CrowdSec:
+`nunix.ingress.edge.<h> = { publicKey; uplink; publicIPv4; }` and
+`nunix.ingress.origin.<h> = { publicKey; }` (exactly one of each). Collectors
+import the matching aspect, and each end reads the other's entry for its peer
+key and endpoint. `nunix.ingress.tunnel` holds the fixed interface, port, MTU,
+addresses and reply table. `ingress/wireguard.nix` defines both aspects around a
+shared tunnel module: the edge adds forwarding and QUIC DNAT on its uplink, the
+origin the firewall rules, reply routing and Traefik's PROXY-protocol trust for
+the edge. `ingress/edge-proxy.nix` adds HAProxy to `ingress-edge` (PROXY
+protocol to the origin, connection limits, metrics) and feeds its log to
+CrowdSec when the host runs it.
 
 | Setting | Anubis (edge) | Osiris (origin) |
 | --- | --- | --- |

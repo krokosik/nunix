@@ -5,9 +5,6 @@
       config.flake.modules.nixos.boot
       config.flake.modules.nixos.zfs
       config.flake.modules.nixos.server
-      config.flake.modules.nixos.ingress-wireguard
-      config.flake.modules.nixos.anubis-crowdsec
-      config.flake.modules.nixos.anubis-haproxy
     ];
     hardware.facter.reportPath = ./facter.json;
 
@@ -25,16 +22,16 @@
       useNetworkd = true;
     };
 
-    mkIngressWireguard = {
-      enable = true;
-      role = "edge";
-      peerPublicKey = "luBECxE+b9Wuck66WXQdwzfRzUvlHqu8/goArANV+HU=";
-    };
-
     # SWAP (ZRAM)
     zramSwap.enable = true;
 
     system.stateVersion = "26.05";
+  };
+  nunix.crowdsec.agents.anubis = { };
+  nunix.ingress.edge.anubis = {
+    publicKey = "W2u4RPtVhqDZVuEKUwr5ogPneM/5BLSwNeU96kiFuDM=";
+    uplink = "enp0s6";
+    publicIPv4 = "144.24.185.41";
   };
   nunix.hosts.anubis = {
     tailscale = {

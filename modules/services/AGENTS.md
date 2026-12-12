@@ -20,8 +20,16 @@ Service modules do not repeat plumbing. They declare entries in shared helper op
 - Shared rootless Podman support provides `mkContainers.enable` and `mkContainerServices.<name>`
   for rootless Podman containers. Prefer a native NixOS module; use containers with justification.
 - Other service aspects cover storage, security, backups, media, finance and
-  application hosting. The Anubis edge aspects configure CrowdSec and HAProxy;
-  they are unrelated to the Anubis proxy product.
+  application hosting.
+- CrowdSec is one feature, `crowdsec/`: `engine.nix` (aspect `crowdsec`, shared
+  engine, firewall bouncer, metrics), `lapi.nix` (`crowdsec-lapi`, the central
+  LAPI: PostgreSQL, AppSec WAF and bot challenge, agent and bouncer
+  registration) and `agent.nix` (`crowdsec-agent`, hosts reporting to that LAPI).
+  Hosts register in the host file, like builders: `nunix.crowdsec.lapi.<h> = { };`
+  (exactly one) and `nunix.crowdsec.agents.<h> = { };`. Collectors import the
+  matching aspect; the LAPI registers each agent, and agents connect to the LAPI
+  host's own `crowdsec` route. No aspect names a host. Proxies add their own log
+  sources (`traefik/_rules/bouncer.nix`, `server/ingress/edge-proxy.nix`).
 
 ## Observability
 

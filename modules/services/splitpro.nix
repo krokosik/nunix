@@ -75,6 +75,7 @@
         port = cfg.port;
         public = true;
         chain = singleton "chain-no-auth";
+        botChallenge = true;
       };
 
       mkObservabilityServices.splitpro = {

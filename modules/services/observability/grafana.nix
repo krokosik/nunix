@@ -16,6 +16,27 @@
       tailscaleAddresses = pkgs.writeText "tailscale-addresses.json" (
         toJSON { } (mapAttrs (_: { tailscale, ... }: tailscale) config.nunix.hosts)
       );
+      # Split-out core plugins that nixpkgs does not package yet.
+      grafanaPlugins = pkgs.grafanaPlugins // {
+        # CrowdSec DB datasource.
+        grafana-postgresql-datasource = pkgs.grafanaPlugins.grafanaPlugin {
+          pname = "grafana-postgresql-datasource";
+          version = "14.1.0";
+          packages.linux-amd64 = {
+            url = "https://grafana.com/api/plugins/grafana-postgresql-datasource/versions/14.1.0/download?os=linux&arch=amd64";
+            hash = "sha256-fBr81VC6GIe9XebTBnTjznzNRSw5Y54kiNuaU7NNnSc=";
+          };
+        };
+        # Flow panel of the CrowdSec attacks dashboard.
+        canvas = pkgs.grafanaPlugins.grafanaPlugin {
+          pname = "canvas";
+          version = "13.4.1";
+          packages.any = {
+            url = "https://grafana.com/api/plugins/canvas/versions/13.4.1/download";
+            hash = "sha256-PKWuJ4VZUAjOOB+Z+o4V+J437uzcK6pjpHj7OK7/jfc=";
+          };
+        };
+      };
       dashboards = pkgs.callPackage (
         { runCommand }:
         runCommand "observability-dashboards" { } /* bash */ ''
@@ -33,7 +54,7 @@
     in
     {
       mkAuthentik.oidcApps.grafana = {
-        # The Authentik application host and callback must use the same private
+        # The Authentik application host and callback must use the same
         # hostname as Grafana's Traefik route and root_url.
         host = removePrefix "https://" config.mkTraefikServices.grafana.fullHostname;
         displayName = "Grafana";
@@ -45,6 +66,8 @@
 
       mkTraefikServices.grafana = {
         port = config.services.grafana.settings.server.http_port;
+        public = true;
+        # Authentik OIDC gates login; the chain adds CrowdSec, geoblock and rate limits.
         chain = singleton "chain-no-auth";
       };
 
@@ -83,9 +106,14 @@
 
       services.grafana = {
         enable = true;
-        declarativePlugins = with pkgs.grafanaPlugins; [
+        # Declarative plugins replace Grafana's own plugin directory, so core
+        # plugins that Grafana 13 ships separately must be listed here too
+        # (NixOS 26.11 release notes).
+        declarativePlugins = with grafanaPlugins; [
           prometheus
           victoriametrics-logs-datasource
+          grafana-postgresql-datasource
+          canvas
         ];
         settings = {
           server = {
@@ -98,6 +126,10 @@
             admin_password = "$__file{${config.sops.secrets.grafana_admin_password.path}}";
             cookie_secure = true;
           };
+          # Internet-facing: only offer Authentik login. The admin password stays
+          # usable for the HTTP API.
+          auth.disable_login_form = true;
+          "auth.anonymous".enabled = false;
           analytics.reporting_enabled = false;
           users.auto_assign_org_role = "Viewer";
           "auth.generic_oauth" = {
@@ -144,6 +176,21 @@
                 type = "alertmanager";
                 url = "http://127.0.0.1:${toString config.services.prometheus.alertmanager.port}";
                 jsonData.implementation = "prometheus";
+              }
+              {
+                # CrowdSec's LAPI database; peer auth as the grafana OS user, with
+                # read-only grants made by crowdsec.service's postStart.
+                name = "CrowdSec DB";
+                uid = "crowdsecdb";
+                type = "grafana-postgresql-datasource";
+                url = "/run/postgresql";
+                user = "grafana";
+                jsonData = {
+                  database = "crowdsec";
+                  sslmode = "disable";
+                  maxOpenConns = 5;
+                  timezone = "+00:00";
+                };
               }
             ];
           };

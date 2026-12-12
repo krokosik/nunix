@@ -24,7 +24,6 @@ in
         nixos.authentik
         nixos.authentik-flows
         nixos.authentik-google
-        nixos.crowdsec
         nixos.geoipupdate
         nixos.ip2location
         nixos.nfs
@@ -44,7 +43,6 @@ in
         nixos.hindsight-server
         nixos.bare-metal
         nixos.server
-        nixos.ingress-wireguard
       ];
       hardware.facter.reportPath = ./facter.json;
 
@@ -100,12 +98,6 @@ in
         ];
       };
 
-      mkIngressWireguard = {
-        enable = true;
-        role = "origin";
-        peerPublicKey = "W2u4RPtVhqDZVuEKUwr5ogPneM/5BLSwNeU96kiFuDM=";
-      };
-
       boot.zfs.extraPools = singleton "tank";
 
       # The ADATA IM2P33F3A rpool NVMe hung (I/O timeout, controller reset) and
@@ -122,6 +114,8 @@ in
 
       system.stateVersion = "26.05";
     };
+  nunix.crowdsec.lapi.osiris = { };
+  nunix.ingress.origin.osiris.publicKey = "luBECxE+b9Wuck66WXQdwzfRzUvlHqu8/goArANV+HU=";
   nunix.hosts.osiris = {
     tailscale = {
       ipv4 = "100.100.250.77";

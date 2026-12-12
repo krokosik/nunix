@@ -191,7 +191,12 @@ def traefik:
       .offset += ([$row.spec.layout.spec.items[].spec | .y + .height]|max)
      ) | .panels)};
 
-if $name == "traefik.json" then traefik
+# Dashboards authored natively here, already in provisioned form: pass through
+# unchanged (datasource uids, variables and defaults are set in the JSON).
+def native: ["crowdsec-attacks.json", "crowdsec-metrics.json"];
+
+if ($name | IN(native[])) then .
+elif $name == "traefik.json" then traefik
 else
   datasources |
   if $name == "node_exporter.json" then
@@ -310,10 +315,12 @@ else
 end |
 # Apply after normalization: clearing imported selections must not discard the
 # preferred host. Multi-value selectors store their selection as arrays.
-.templating.list |= map(
-  if .type == "query" and (.name | ascii_downcase) == "host" then
-    .current = (if .multi then {text:["osiris"],value:["osiris"]}
-                else {text:"osiris",value:"osiris"} end)
-  else . end) |
-if ([.. | objects | .datasource? // empty | select(type == "object") | .type | select(. != "prometheus" and . != "victoriametrics-logs-datasource" and . != "datasource" and . != "grafana")] | length) > 0
+(if ($name | IN(native[])) then . else
+  .templating.list |= map(
+    if .type == "query" and (.name | ascii_downcase) == "host" then
+      .current = (if .multi then {text:["osiris"],value:["osiris"]}
+                  else {text:"osiris",value:"osiris"} end)
+    else . end)
+end) |
+if ([.. | objects | .datasource? // empty | select(type == "object") | .type | select(. != "prometheus" and . != "victoriametrics-logs-datasource" and . != "grafana-postgresql-datasource" and . != "datasource" and . != "grafana")] | length) > 0
 then error("Unsupported datasource in " + $name) else . end

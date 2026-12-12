@@ -7,8 +7,20 @@
       ...
     }:
     let
-      inherit (lib.attrsets) mapAttrs mapAttrs' nameValuePair;
-      inherit (lib.lists) singleton;
+      inherit (lib.attrsets)
+        attrValues
+        mapAttrs
+        mapAttrs'
+        mapAttrsToList
+        nameValuePair
+        ;
+      inherit (lib.lists)
+        any
+        elem
+        filter
+        singleton
+        ;
+      inherit (lib.strings) concatStringsSep removePrefix;
       inherit (lib.modules) mkForce mkIf mkMerge;
       inherit (lib.options) mkOption;
       inherit (lib.types)
@@ -20,6 +32,12 @@
         submodule
         ;
       cfg = config.services.traefik;
+      # Middlewares that put a route behind the CrowdSec AppSec bouncer.
+      bouncerMiddlewares = [
+        "middlewares-crowdsec-bouncer"
+        "chain-authentik"
+        "chain-no-auth"
+      ];
     in
     {
       # Imports cannot be conditional.
@@ -72,6 +90,15 @@
                     Specify a list of middlewares to apply to the traefik router. Defaults to [ "chain-authentik" ].
                   '';
                 };
+                botChallenge = mkOption {
+                  type = bool;
+                  default = false;
+                  description = ''
+                    Whether CrowdSec AppSec serves its bot-detection challenge to browsers on this
+                    route. Requires the CrowdSec bouncer in the chain. Leave false for routes used
+                    by API or app clients, which cannot solve the challenge.
+                  '';
+                };
                 fullHostname = mkOption {
                   type = str;
                   readOnly = true;
@@ -101,6 +128,27 @@
       # config cannot coexist with explicit config (needed for mkIf).
       config = mkMerge [
         {
+          assertions = mapAttrsToList (name: svc: {
+            assertion = !svc.botChallenge || any (m: elem m bouncerMiddlewares) svc.chain;
+            message = "mkTraefikServices.${name}.botChallenge needs the CrowdSec bouncer in its chain (one of: ${concatStringsSep ", " bouncerMiddlewares}).";
+          }) config.mkTraefikServices;
+
+          # Local clients (blackbox probes, server-side fetches) cannot solve the bot
+          # challenge. Over the public path they leave through the home uplink and
+          # return through the edge under the home IP, where repeated unsolved
+          # challenges ban it. Send them straight to this Traefik over loopback,
+          # which the CrowdSec bouncer trusts (_rules/bouncer.nix).
+          networking.hosts =
+            let
+              challenged = map (svc: removePrefix "https://" svc.fullHostname) (
+                filter (svc: svc.botChallenge) (attrValues config.mkTraefikServices)
+              );
+            in
+            mkIf (challenged != [ ]) {
+              "127.0.0.1" = challenged;
+              "::1" = challenged;
+            };
+
           mkObservabilityServices.traefik = {
             units = singleton config.systemd.services.traefik.name;
             metrics.url = "http://127.0.0.1:8000/metrics";
@@ -134,10 +182,6 @@
                     "10.0.0.0/8"
                     "100.64.0.0/10"
                   ]; # Local & Tailscale
-                  proxyProtocol.trustedIPs = [
-                    config.nunix.hosts.anubis.tailscale.ipv4
-                    config.mkIngressWireguard.edgeIPv4
-                  ];
                 };
                 websecure = {
                   address = ":443";
@@ -145,10 +189,6 @@
                   forwardedHeaders.trustedIPs = [
                     "10.0.0.0/8"
                     "100.64.0.0/10"
-                  ];
-                  proxyProtocol.trustedIPs = [
-                    config.nunix.hosts.anubis.tailscale.ipv4
-                    config.mkIngressWireguard.edgeIPv4
                   ];
                   http.tls = {
                     certResolver = "cfResolver";

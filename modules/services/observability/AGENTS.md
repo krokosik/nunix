@@ -26,20 +26,22 @@ Basic Auth credentials. Backend storage APIs listen on loopback. Traefik's
 ingest-auth setup is optional for Traefik startup: failure to render the
 credential files must not take down unrelated web services.
 
-The Grafana route is **`https://grafana.${config.privateDomain}`** (currently
-`grafana.ts.krokosik.com`). Its Authentik app hostname and OIDC callback must
-match that route. `grafana.${config.publicDomain}` is not configured and returns
-a Traefik 404. Grafana provisions VictoriaMetrics as a Prometheus datasource,
-VictoriaLogs via the packaged datasource plugin, and Alertmanager for inspecting
-silences. Its SQLite database holds UI state, but alert detection and
-notification routing are declared in Nix.
+The Grafana route is **`https://grafana.${config.publicDomain}`**, behind
+`chain-no-auth` (CrowdSec, geoblock, rate limit). Login is Authentik OIDC only:
+the password form is disabled, and anonymous access is off. Its Authentik app
+hostname and OIDC callback follow `mkTraefikServices.grafana.fullHostname`.
+Grafana provisions VictoriaMetrics as a Prometheus datasource, VictoriaLogs via
+the packaged datasource plugin, Alertmanager for inspecting silences, and
+CrowdSec's LAPI PostgreSQL database (`crowdsecdb`, peer auth as the `grafana`
+role with read-only grants). Its SQLite database holds UI state, but alert
+detection and notification routing are declared in Nix.
 
 ## Private web UIs
 
 The following routes run on `osiris`. New forward-auth routes require both a
 tailnet/loopback source address and membership in Authentik's `admins` group.
-Their Authentik tiles appear under **Infrastructure**; Grafana retains its
-existing OIDC integration.
+Their Authentik tiles appear under **Infrastructure**. Grafana is public (see
+above) and keeps its OIDC integration.
 
 | App | URL |
 | --- | --- |
@@ -49,7 +51,6 @@ existing OIDC integration.
 | VMAlert — Metrics | `https://vmalert-metrics.${config.privateDomain}/vmalert/` |
 | VMAlert — Logs | `https://vmalert-logs.${config.privateDomain}/vmalert/` |
 | VMAgent — Osiris | `https://vmagent.${config.privateDomain}/targets` |
-| Grafana | `https://grafana.${config.privateDomain}/` |
 
 Forward-auth applications can set `launchUrl` to a UI subpath independently of
 their authentication `host`; it defaults to `host` for existing apps. Native

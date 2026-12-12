@@ -34,8 +34,9 @@
       mkTraefikServices.homepage = {
         port = 8088;
         public = true;
-        chain = [ ];
+        chain = [ "middlewares-crowdsec-bouncer" ];
         subdomain = "home";
+        botChallenge = true;
       };
     };
 }

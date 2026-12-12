@@ -39,6 +39,7 @@
         public = true;
         # chain-authentik is the option default; authentik gates the
         # route via the embedded outpost's forward-auth flow.
+        botChallenge = true;
       };
 
       # authentik provider + application + policy binding managed via
