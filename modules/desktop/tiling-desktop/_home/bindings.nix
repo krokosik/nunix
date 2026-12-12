@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  osConfig,
   pkgs,
   ...
 }:
@@ -10,6 +11,7 @@ let
   inherit (lib.meta) getExe getExe';
 
   voxtype = getExe config.programs.voxtype.package;
+  dcal = getExe osConfig.programs.dux-calendar.package;
   xdgOpen = getExe' pkgs.xdg-utils "xdg-open";
   browser = "zen-beta";
   editor = "codium";
@@ -57,6 +59,7 @@ in
       "Browser (private)"
     )
     (mkExecBind "SUPER + SHIFT + N" "uwsm-app -- ${editor}" "Editor")
+    (mkExecBind "SUPER + SHIFT + C" "${dcal} show" "Dux Calendar")
     (mkExecBind "SUPER + SHIFT + T" "dms ipc call widget toggle cpuUsage" "Activity")
     (mkExecBind "SUPER + SHIFT + G" "launch-or-focus '^[Bb]eeper(texts)?$' -- beeper" "Beeper")
     (mkExecBind "SUPER + SHIFT + O" "launch-or-focus '^md\\.obsidian\\.Obsidian$' -- obsidian"
@@ -68,6 +71,17 @@ in
     )
     (mkExecBind "SUPER + CTRL + W" "dms ipc call widget toggle controlCenterButton" "WiFi")
     (mkExecBind "SUPER + CTRL + B" "dms ipc call widget toggle controlCenterButton" "Bluetooth")
+
+    # POMODORO
+    (mkExecBind "SUPER + CTRL + P" "dms ipc call pomodoroTimer toggleTimer" "Start or pause Pomodoro")
+    (mkExecBind "SUPER + CTRL + SHIFT + P" "dms ipc call pomodoroTimer resetTimer" "Reset Pomodoro")
+    (mkExecBind "SUPER + ALT + P" "dms ipc call pomodoroTimer startWork" "Start Pomodoro work session")
+    (mkExecBind "SUPER + ALT + B" "dms ipc call pomodoroTimer startShortBreak"
+      "Start Pomodoro short break"
+    )
+    (mkExecBind "SUPER + CTRL + ALT + B" "dms ipc call pomodoroTimer startLongBreak"
+      "Start Pomodoro long break"
+    )
 
     # WORKSPACE MANAGEMENT
     (mkBind "SUPER + S" ''hl.dsp.workspace.toggle_special("scratchpad")'' {
