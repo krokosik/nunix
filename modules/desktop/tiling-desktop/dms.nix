@@ -30,6 +30,7 @@
           emojiLauncher.src = pluginPackages.emojiLauncher;
           aiOverviewControl.src = pluginPackages.aiOverviewControl;
           dankKDEConnect.src = pluginPackages.dankKDEConnect;
+          dankPomodoroTimer.src = pluginPackages.dankPomodoroTimer;
         };
 
       };
