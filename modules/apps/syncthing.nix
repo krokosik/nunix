@@ -57,6 +57,17 @@
             "*"
           ];
         };
+
+        dcal = {
+          path = "${config.xdg.configHome}/dankcal";
+          inherit devices;
+          id = "dcal-ui-settings";
+
+          ignorePatterns = [
+            "!/ui-settings.json"
+            "*"
+          ];
+        };
       };
 
       # Stable 26.05 HM doesn't know about ignorePatterns. Evaluate on 26.11+.
