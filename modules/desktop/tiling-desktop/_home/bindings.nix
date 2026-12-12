@@ -71,10 +71,11 @@ in
     )
     (mkExecBind "SUPER + CTRL + W" "dms ipc call widget toggle controlCenterButton" "WiFi")
     (mkExecBind "SUPER + CTRL + B" "dms ipc call widget toggle controlCenterButton" "Bluetooth")
+    (mkExecBind "SUPER + P" "dms ipc call powerprofile cycle" "Cycle power profile")
 
     # POMODORO
     (mkExecBind "SUPER + CTRL + P" "dms ipc call pomodoroTimer toggleTimer" "Start or pause Pomodoro")
-    (mkExecBind "SUPER + ALT + P" "dms ipc call widget toggle dankPomodoroTimer"
+    (mkExecBind "SUPER + SHIFT + P" "dms ipc call widget toggle dankPomodoroTimer"
       "Toggle Pomodoro widget"
     )
 
