@@ -187,6 +187,8 @@
             ];
             approvals_reviewer = "auto_review";
 
+            features.memories = true;
+
             projects =
               genAttrs
                 (map (name: "${config.home.homeDirectory}/work/${name}") [
