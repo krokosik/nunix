@@ -60,6 +60,31 @@ def datasources:
   .templating.list |= map(if .type == "query" then .current = {} | .options = [] else . end);
 def hostvar($metric; $job): variable("host"; "label_values("+$metric+"{job=\""+$job+"\"}, host)");
 
+# The ZFS ARC is allocated outside the page cache, so MemAvailable and the
+# imported "Used" series count it as application memory although it shrinks to
+# c_min under pressure. Treat the shrinkable part as cache; hosts without ZFS
+# fall back to the unadjusted expressions.
+def node_metric($m): $m + "{host=~\"$host\",instance=\"$node\",job=\"$job\"}";
+def arc_reclaimable: "(" + node_metric("node_zfs_arc_size") + " - " + node_metric("node_zfs_arc_c_min") + ")";
+def with_arc($expr; $op): "(" + $expr + " " + $op + " " + arc_reclaimable + ") or (" + $expr + ")";
+def zfs_arc_memory:
+  (node_metric("node_memory_MemAvailable_bytes")) as $available |
+  (node_metric("node_memory_MemTotal_bytes")) as $total |
+  walk(if type == "object" and has("targets") then
+    if .id == 16 then
+      .targets[0].expr = "clamp_min((1 - ((" + with_arc($available; "+") + ") / " + $total + ")) * 100, 0)" |
+      .description = "Share of memory not available to applications. The ZFS ARC above its minimum size counts as available, since it shrinks under memory pressure."
+    elif .id == 78 then
+      .targets |= map(
+        if .refId == "B" then .expr = with_arc(.expr; "-")
+        elif .refId == "C" then .expr = with_arc(.expr; "+") | .legendFormat = "Cache + Buffer + ZFS ARC"
+        else . end) |
+      .fieldConfig.overrides |= map(
+        if .matcher.options == "Cache + Buffer" then .matcher.options = "Cache + Buffer + ZFS ARC" else . end) |
+      .description = "Used excludes the ZFS ARC above its minimum size, which is shown with the cache because it shrinks under memory pressure."
+    else . end
+  else . end);
+
 def traefik_logs: "log_type:traefik_access host:in($Host) RouterName:~\"${RouterName:regex}\"";
 # Influx display-name overrides reference labels absent from the Victoria query
 # result. Instead, the datasource's legendFormat sets the name of every series.
@@ -171,7 +196,8 @@ else
   datasources |
   if $name == "node_exporter.json" then
     .templating.list = [hostvar("node_uname_info";"host/node")] + .templating.list |
-    query_strings(metric_scope("host=~\"$host\""))
+    query_strings(metric_scope("host=~\"$host\"")) |
+    zfs_arc_memory
   elif $name == "postgresql.json" then
     .templating.list |= map(select(.name != "namespace" and .name != "release")) |
     .templating.list = [hostvar("pg_up";"host/postgres")] + .templating.list |

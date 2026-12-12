@@ -108,6 +108,15 @@ in
 
       boot.zfs.extraPools = singleton "tank";
 
+      # The ADATA IM2P33F3A rpool NVMe hung (I/O timeout, controller reset) and
+      # returned checksum errors under load; disable APST to rule out power-state bugs.
+      boot.kernelParams = [
+        "nvme_core.default_ps_max_latency_us=0"
+        # Cap the ARC at 4 GiB so it stops pushing service memory into swap;
+        # metadata still fits and tank's media gains little from caching.
+        "zfs.zfs_arc_max=${toString (4 * 1024 * 1024 * 1024)}"
+      ];
+
       # SWAP (ZRAM)
       zramSwap.enable = true;
 

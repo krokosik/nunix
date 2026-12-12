@@ -42,6 +42,8 @@ procedures are in `README.md`.
 - Take `inputs` and `config` from the outer flake-parts function:
   `{ inputs, config, ... }: { flake.modules.nixos.x = { ... }: { ... }; }`. There are no
   `specialArgs`. Reference other aspects as `config.flake.modules.<class>.<name>`.
+- Always assume the feature must be reusable, do not declare any host specific configurations
+  or hardcoded assumptions about other modules. Prefer declaring options instead.
 
 ## How a host composes aspects
 
