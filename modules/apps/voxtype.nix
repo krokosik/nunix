@@ -69,8 +69,8 @@ in
         };
         output = {
           fallback_to_clipboard = true;
-          mode = "type";
-          type_delay_ms = 0;
+          # Paste the transcription as Unicode text without mapping letters to keypresses.
+          mode = "paste";
           notification = {
             on_recording_start = false;
             on_recording_stop = false;
@@ -102,6 +102,11 @@ in
         in
         {
           imports = singleton inputs.voxtype.homeManagerModules.default;
+
+          home.packages = with pkgs; [
+            wl-clipboard
+            wtype
+          ];
 
           programs.voxtype = {
             enable = true;
