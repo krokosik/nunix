@@ -35,7 +35,9 @@ _: {
 
       # Field names come from dux-calendar core/internal/ipc/handlers.go:
       # events.list -> {events: [{uid, summary, location, start, end, allDay,
-      # status, calendarId, ...}], total}; calendars.list -> [{id, name, ...}].
+      # status, calendarId, ...}], total}; calendars.list -> [{id, name, hidden, ...}].
+      # events.list returns events from hidden calendars too, so the script
+      # drops them using the `hidden` flag from calendars.list.
       # The jq mappings fall back to alternative fields in case one is renamed upstream.
       # Retries and ordering are handled by the systemd units, not by this script.
       exportScript = pkgs.writeShellApplication {
@@ -63,15 +65,18 @@ _: {
           jq --null-input \
             --arg generated "$(date --iso-8601=seconds)" \
             --argjson includeCancelled ${lib.boolToString cfg.includeCancelled} \
+            --argjson includeHidden ${lib.boolToString cfg.includeHidden} \
             --argjson only ${lib.escapeShellArg (builtins.toJSON cfg.calendars)} \
             --slurpfile ev "$tmp.events" \
             --slurpfile cal "$tmp.cals" '
               (($cal[0] // []) | map({ key: (.id | tostring), value: (.name // .providerName // (.id | tostring)) }) | from_entries) as $names
+              | (($cal[0] // []) | map(select(.hidden // false) | (.id | tostring))) as $hidden
               | {
                   generated: $generated,
                   events: (
                     ($ev[0].events // [])
                     | map(select($includeCancelled or (.status // "") != "cancelled"))
+                    | map(select($includeHidden or ((.calendarId | tostring) as $id | $hidden | index($id) == null)))
                     | map({
                         uid: (.uid // (.id | tostring)),
                         title: (.summary // .title // ""),
@@ -82,6 +87,9 @@ _: {
                         location: (.location // "")
                       })
                     | map(select(($only | length) == 0 or (.calendar as $c | $only | index($c) != null)))
+                    # The same event can be subscribed in several accounts. Recurring
+                    # instances share a uid but differ in start, so they are kept.
+                    | unique_by([.uid, .start])
                     | sort_by(.start)
                   )
                 }' > "$tmp"
@@ -136,7 +144,16 @@ _: {
           type = types.listOf types.str;
           default = [ ];
           example = [ "Work" ];
-          description = "Names of the calendars to export. Empty means all calendars.";
+          description = "Names of the calendars to export. Empty means all calendars, minus hidden ones unless `includeHidden` is set.";
+        };
+
+        includeHidden = mkOption {
+          type = types.bool;
+          default = false;
+          description = ''
+            Also export calendars that are hidden in dcal. When false, hidden
+            calendars stay out even if they are listed in `calendars`.
+          '';
         };
 
         onCalendar = mkOption {
