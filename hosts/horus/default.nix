@@ -66,6 +66,7 @@ in
           inputs.self.modules.homeManager.rea
           inputs.self.modules.homeManager.computer-use
           inputs.self.modules.homeManager.agent-workspace
+          inputs.self.modules.homeManager.blender
         ];
       };
 
