@@ -24,6 +24,7 @@ in
         nixos.tiling-desktop
         nixos.dsearch-indexer
         nixos.litsearch-convert
+        # nixos.ncro
       ];
 
       desktop.windows.partition = {
