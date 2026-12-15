@@ -59,25 +59,4 @@ in
           "gridcraft"
         ];
   };
-
-  flake.modules.homeManager.solidcraft-flatpak =
-    { lib, ... }:
-    let
-      inherit (lib.modules) mkOptionDefault;
-    in
-    {
-      imports = singleton config.flake.modules.homeManager.flatpak;
-
-      services.flatpak = {
-        remotes = mkOptionDefault (singleton {
-          name = "solidcraft";
-          location = "https://docs.solidcraft.io/flatpak/solidcraft.flatpakrepo";
-        });
-        packages = singleton {
-          appId = "io.tangencylabs.solidcraft";
-          origin = "solidcraft";
-        };
-      };
-
-    };
 }

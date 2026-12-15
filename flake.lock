@@ -1390,6 +1390,7 @@
         "omegaice-dotfiles": "omegaice-dotfiles",
         "rea-flake": "rea-flake",
         "schematic-figure": "schematic-figure",
+        "solidcraft": "solidcraft",
         "sops-nix": "sops-nix",
         "split-pro": "split-pro",
         "stylix": "stylix",
@@ -1411,6 +1412,26 @@
       "original": {
         "owner": "lgwrightlab",
         "repo": "schematic-figure",
+        "type": "github"
+      }
+    },
+    "solidcraft": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797340335,
+        "narHash": "sha256-VN6yuoKKG7hsktUV7nkvq5Hq2zwwoUKtc+sTaV/GlvU=",
+        "owner": "tangency-labs",
+        "repo": "solidcraft",
+        "rev": "de3ccc839f4b631560aad9231f158652bb40f2d7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tangency-labs",
+        "repo": "solidcraft",
         "type": "github"
       }
     },
