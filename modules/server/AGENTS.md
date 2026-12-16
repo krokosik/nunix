@@ -76,10 +76,6 @@ unencrypted Nix store. Update the secrets flake lock after rotating keys.
 
 ## Build and activation
 
-Run evaluation and builds directly on `wkrokosz@lindbladian`, rather than relying
-on `nh --build-host`, which still evaluates the flake on the invoking machine.
-The local workstation has only 8 GiB RAM. Builds do not activate these changes.
-
 When activation is authorized, activate osiris before switching anubis's HAProxy
 backend. Keep Tailscale administration available during the change. Validate
 the handshake, tunnel routes, source-based reply routing, public HTTP/2 and

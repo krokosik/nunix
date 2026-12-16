@@ -1,8 +1,9 @@
-{ ... }:
+{ inputs, ... }:
 {
   flake.modules.nixos.immich =
     {
       config,
+      pkgs,
       lib,
       ...
     }:
@@ -18,6 +19,11 @@
       services = {
         immich = {
           enable = true;
+          # Stable OpenEXR currently fails to build (nixpkgs#599382).
+          package = pkgs.immich // {
+            machine-learning =
+              inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.immich-machine-learning;
+          };
 
           # Enable all devices
           accelerationDevices = null;
