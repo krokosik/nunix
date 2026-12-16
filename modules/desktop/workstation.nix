@@ -1,5 +1,5 @@
 # Workstation: a desktop with a GPU that serves the fleet. Registering one makes it
-# a remote builder and gives it CAD and the VoxType whisper-server.
+# a remote builder and gives it the VoxType whisper-server.
 {
   config,
   lib,
@@ -29,10 +29,7 @@ in
     nunix.builders = mapAttrs (_: w: w.builder) config.nunix.workstations;
 
     flake.modules.nixos = mapAttrs (_: _: {
-      imports = with config.flake.modules.nixos; [
-        cad
-        voxtype-server
-      ];
+      imports = with config.flake.modules.nixos; singleton voxtype-server;
     }) config.nunix.workstations;
   };
 }

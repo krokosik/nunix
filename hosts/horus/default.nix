@@ -1,13 +1,15 @@
 { config, inputs, ... }:
 let
   inherit (config.flake.modules) nixos;
-  hyprlandPrimaryMonitor = config.flake.modules.homeManager.hyprland-primary-monitor;
+  hm = config.flake.modules.homeManager;
 in
 {
   flake.modules.nixos.horus =
     { config, ... }:
     {
       imports = [
+        nixos.computer-use
+
         inputs.nixos-hardware.nixosModules.lenovo-legion-15ach6h-nvidia
         nixos.media-share
         nixos.boot-limine
@@ -32,11 +34,6 @@ in
         guid = "45957aa2-3cc2-4a30-a487-ecb327670d56";
       };
 
-      services = {
-        # COMPUTER USE ACCESSIBILITY
-        gnome.at-spi2-core.enable = true;
-      };
-
       boot = {
         initrd = {
           # we don't use nvidia gpu module, as we let nixos-hardware set the configs
@@ -49,26 +46,20 @@ in
         };
       };
 
-      home-manager = {
-        # Monitor layout for every user
-        sharedModules = [
-          hyprlandPrimaryMonitor
-          {
-            desktop.hyprland.primaryMonitors = [
-              "Dell Inc. DELL S2725QS 3H8D364"
-              "BOE 0x0A1C"
-            ];
-          }
-        ];
+      home-manager.sharedModules = [
+        hm.blender
+        hm.rea
+        hm.agent-workspace
+        hm.hyprland-primary-monitor
+        {
+          desktop.hyprland.primaryMonitors = [
+            "Dell Inc. DELL S2725QS 3H8D364"
+            "BOE 0x0A1C"
+          ];
+        }
+      ];
 
-        users.${config.nunix.self.user}.imports = [
-          inputs.self.modules.homeManager.private-desktop
-          inputs.self.modules.homeManager.rea
-          inputs.self.modules.homeManager.computer-use
-          inputs.self.modules.homeManager.agent-workspace
-          inputs.self.modules.homeManager.blender
-        ];
-      };
+      home-manager.users.${config.nunix.self.user}.imports = [ hm.private-desktop ];
 
       system.stateVersion = "26.05";
     };

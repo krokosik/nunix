@@ -103,7 +103,6 @@
       ];
     in
     {
-      imports = singleton inputs.self.modules.homeManager.agent-skills;
 
       nunix.agentSkills.sources = mkMerge (
         map (

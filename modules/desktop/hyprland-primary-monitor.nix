@@ -1,4 +1,3 @@
-{ ... }:
 {
   flake.modules.homeManager.hyprland-primary-monitor =
     { config, lib, ... }:

@@ -1,6 +1,7 @@
-{ config, inputs, ... }:
+{ config, ... }:
 let
   inherit (config.flake.modules) nixos;
+  hm = config.flake.modules.homeManager;
 in
 {
   flake.modules.nixos.isis =
@@ -10,6 +11,7 @@ in
     in
     {
       imports = [
+
         nixos.surface
         nixos.surface-cameras
         nixos.tablet-mode
@@ -35,8 +37,7 @@ in
         cores = 2;
       };
 
-      home-manager.users.${config.nunix.self.user}.imports =
-        singleton inputs.self.modules.homeManager.private-desktop;
+      home-manager.users.${config.nunix.self.user}.imports = [ hm.private-desktop ];
 
       system.stateVersion = "26.05";
     };

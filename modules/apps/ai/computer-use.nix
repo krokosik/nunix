@@ -1,7 +1,13 @@
+{ config, ... }:
 {
+  flake.modules.nixos.computer-use = { lib, ... }: {
+    services.gnome.at-spi2-core.enable = true;
+
+    home-manager.sharedModules = lib.lists.singleton config.flake.modules.homeManager.computer-use;
+  };
+
   flake.modules.homeManager.computer-use =
     {
-      config,
       pkgs,
       lib,
       ...
@@ -10,12 +16,10 @@
       inherit (lib.licenses) mit;
       inherit (lib.lists) singleton;
       inherit (lib.meta) getExe getExe';
-      inherit (lib.modules) mkIf;
       inherit (lib.strings) makeBinPath makeLibraryPath;
 
       computerUse = pkgs.callPackage (
         {
-          lib,
           stdenv,
           fetchurl,
           autoPatchelfHook,

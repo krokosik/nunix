@@ -10,7 +10,7 @@ Aspects for graphical machines (horus, isis, lindbladian) and a few reused by os
   configuration as an intentional collector.
 - The workstation registry uses `nunix.workstations`. A host adds
   `nunix.workstations.<h> = { };` to register as a remote builder (`nunix.builders`)
-  and add `cad` and `voxtype-server` to its aspect. Override builder settings via `.builder`.
+  and add `voxtype-server` to its aspect. CAD applications are selected explicitly in host imports. Override builder settings via `.builder`.
 - Tablet mode is an intentional collector used on isis; its implementation notes
   are in `_tablet-mode/README.md`.
 - Bluetooth exposes system, desktop and primary-user pieces. The system-only

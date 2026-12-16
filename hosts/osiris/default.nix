@@ -1,6 +1,7 @@
 { config, inputs, ... }:
 let
   inherit (config.flake.modules) nixos;
+  hm = config.flake.modules.homeManager;
 in
 {
   flake.modules.nixos.osiris =
@@ -11,6 +12,7 @@ in
     in
     {
       imports = [
+
         nixos.tv
         inputs.nixos-hardware.nixosModules.common-pc-ssd
         inputs.nixflix.nixosModules.default
@@ -44,9 +46,6 @@ in
         nixos.server
       ];
       hardware.facter.reportPath = ./facter.json;
-
-      home-manager.users.${config.nunix.self.user}.imports =
-        singleton inputs.self.modules.homeManager.private-common;
 
       mkAuthentik.google.enable = true;
       mkContainers.enable = true;
@@ -110,6 +109,8 @@ in
 
       # SWAP (ZRAM)
       zramSwap.enable = true;
+
+      home-manager.users.${config.nunix.self.user}.imports = [ hm.private-common ];
 
       system.stateVersion = "26.05";
     };

@@ -1,6 +1,6 @@
 # modules/apps/ai
 
-Agent tooling for Claude Code, Codex, opencode and friends. Everything here is Home Manager.
+Agent tooling for Claude Code, Codex, opencode and friends. Home Manager aspects configure agent tooling; selected features also expose NixOS entry aspects for the primary user.
 Changes here use the `slop:` commit prefix.
 
 ## Composition
@@ -53,9 +53,9 @@ Changes here use the `slop:` commit prefix.
 
 ## Dependency on `private-common`
 
-`rea` and `agent-workspace` set `nunix.agentSkills.sources.<name>`. That option exists only when `agent-skills` is
-imported, which happens via `private-common` -> `agent-skill-packages` -> `agent-skills`. Import them only for the
-primary user, who also gets `private-common`. A host that adds `rea` without `private-common` fails evaluation.
+`rea` and `agent-workspace` are selected through host `home-manager.sharedModules`.
+`nixos.computer-use`, selected explicitly by hosts, enables accessibility support and shares its Home Manager aspect with every user.
+`agent-skills` is imported by `shared-common`, providing the skill source options for every user.
 `slop` imports `agent-hooks`; `agent-memory` and `herdr` set `nunix.agentHooks` and rely on that import.
 
 ## Rules

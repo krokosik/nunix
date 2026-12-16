@@ -1,6 +1,7 @@
 { config, inputs, ... }:
 let
   inherit (config.flake.modules) nixos;
+  hm = config.flake.modules.homeManager;
 in
 {
   flake.modules.nixos.lindbladian =
@@ -11,6 +12,14 @@ in
     in
     {
       imports = [
+        nixos.computer-use
+        nixos.obsidian-calendar
+        nixos.freecad
+        nixos.kicad
+        nixos.inventor
+        nixos.orcaslicer
+        nixos.prusaslicer
+
         inputs.nixos-hardware.nixosModules.common-cpu-intel-cpu-only
         inputs.nixos-hardware.nixosModules.common-gpu-nvidia-nonprime
         inputs.nixos-hardware.nixosModules.common-pc-ssd
@@ -65,28 +74,12 @@ in
 
       stylix.image = mkForce ../../wallpapers/wallpaper_thz.jpg;
 
-      home-manager.users.${config.nunix.self.user} =
-        { config, ... }:
-        {
-          imports = [
-            inputs.self.modules.homeManager.private-desktop
-            inputs.self.modules.homeManager.rea
-            inputs.self.modules.homeManager.computer-use
-            inputs.self.modules.homeManager.agent-workspace
-            inputs.self.modules.homeManager.dcal-export
-          ];
+      home-manager.users.${config.nunix.self.user}.imports = [ hm.private-desktop ];
 
-          # Obsidian reads the calendar from the vault
-          services.dcal-export = {
-            enable = true;
-            outputFile = "${config.xdg.userDirs.documents}/vault/SYSTEM/CALENDAR/events.json";
-          };
-        };
-
-      services = {
-        # COMPUTER USE ACCESSIBILITY
-        gnome.at-spi2-core.enable = true;
-      };
+      home-manager.sharedModules = [
+        hm.rea
+        hm.agent-workspace
+      ];
 
       system.stateVersion = "26.05";
     };

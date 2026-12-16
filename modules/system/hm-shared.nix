@@ -5,6 +5,7 @@ let
 in
 {
   flake.modules.homeManager.shared-common.imports = [
+    hm.agent-skills
     hm.home-manager-base
     hm.btop
     hm.fastfetch
