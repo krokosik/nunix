@@ -776,11 +776,11 @@
     "my-secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1797098243,
-        "narHash": "sha256-SW1clggiXNCdG4MuvAD1D/ZaiiG089bdvLSBeomNIPo=",
+        "lastModified": 1797414586,
+        "narHash": "sha256-/1j5OqHMC2CXy3UHJcjcPZZzq7bBtRV2hZurtdYOCnE=",
         "ref": "refs/heads/main",
-        "rev": "305b29f765da0536dfeaef5ebbab4d1ced415be0",
-        "revCount": 81,
+        "rev": "64690154f8f8c139a9b5a5dd8480f23c91a7e48d",
+        "revCount": 82,
         "type": "git",
         "url": "ssh://git@github-secrets/krokosik/nunix-secrets.git"
       },

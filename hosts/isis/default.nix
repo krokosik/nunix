@@ -45,7 +45,9 @@ in
       ipv4 = "100.91.232.49";
       ipv6 = "fd7a:115c:a1e0::fd2c:e832";
     };
+    hostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICen0/CCgBl5QzOVaI3GF+tycKVXaMQiEMrH5rRS6XDD";
     userKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPt1+HyL2KLfuEfNmOsSciwfIWmJMrEUAgpHbwg6iyIF krokosik@isis";
   };
+  nunix.agentPeers.isis = { };
   flake.nixosConfigurations = config.flake.lib.mkNixos "x86_64-linux" "isis";
 }

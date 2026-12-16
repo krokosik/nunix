@@ -11,6 +11,10 @@
         agent-skill-packages
         slop
         mcp
+        agent-memory
+        agent-trust
+        session-search
+        herdr
       ];
     };
 }

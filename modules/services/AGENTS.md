@@ -45,6 +45,10 @@ Full docs: `observability/AGENTS.md`. Dashboards: `observability/_dashboards/AGE
 
 ## Hindsight (agent memory)
 
+Disabled: no host imports its aspects (osiris and lindbladian keep them commented out, `private-desktop`
+keeps the client commented out). Agent memory is now the `agent-memory` and `session-search` aspects in
+`modules/apps/ai/`. The module is kept for reference; the database on osiris is not dropped.
+
 `hindsight.nix` has three aspects: `hindsight-server` (database, Traefik route and Authentik app; imported by the
 database host, osiris), `hindsight-worker` (the API next to the GPU, lindbladian) and HM `hindsight` (client, in
 `private-desktop`). Host roles are constants at the top of the file; an assertion forces `databaseHost` to match the
@@ -104,7 +108,7 @@ every flake host, including `anubis` via aarch64 emulation.
 
 - Names that are easy to confuse: `observability` (per-host, in `common`) vs `observability-stack` (central); `niks3` (upload client, in `common`) vs `niks3-server` (cache server, osiris).
 - Authentik blueprints must be real files (`cp -L`), never `symlinkJoin`; details in `authentik/AGENTS.md`.
-- Hindsight database lives in the osiris cluster so it is covered by the nightly postgresql dumps.
+- Hindsight (disabled) kept its database in the osiris cluster, covered by the nightly postgresql dumps.
 
 ## PostgreSQL major-version upgrades
 

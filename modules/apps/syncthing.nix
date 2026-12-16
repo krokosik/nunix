@@ -70,6 +70,19 @@
           ];
         };
 
+        agent-memory = {
+          # One writer per file: each machine appends only to its own log.
+          path = "${config.nunix.agentMemory.directory}/log";
+          devices = [
+            "lindbladian"
+            "horus"
+            "isis"
+          ];
+          id = "agent-memory";
+
+          ignorePatterns = singleton "/.*.jsonl.*";
+        };
+
         dcal = {
           path = "${config.xdg.configHome}/dankcal";
           inherit devices;

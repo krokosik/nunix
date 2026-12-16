@@ -28,6 +28,7 @@ in
 
   flake.modules.homeManager.private-desktop.imports = [
     hm.private-common
+    hm.agent-hub-client
     hm.beeper
     hm.bluetooth-private
     hm.browse

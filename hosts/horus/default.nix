@@ -79,5 +79,6 @@ in
     };
     userKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKw9/vuQetryM92flnnOazWpHJSfvK9am/JVmUiZLHsu krokosik@horus";
   };
+  nunix.agentPeers.horus = { };
   flake.nixosConfigurations = config.flake.lib.mkNixos "x86_64-linux" "horus";
 }

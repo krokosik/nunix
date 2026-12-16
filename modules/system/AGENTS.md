@@ -14,8 +14,9 @@ Base aspects shared by many hosts. Every host gets `common` through `desktop` or
   and the primary user declared as an empty user so shared modules reach it.
 - `hm-shared.nix`: Home Manager aggregates. `shared-common` (all users on all hosts),
   `shared-desktop` (pushed by the `desktop` aspect to all desktop users), `private-desktop`
-  (primary user on desktops: imports `private-common` plus beeper, browse, gh, hindsight, restic, ...).
-- `private-common.nix`: primary user on every host: `home-base`, `git`, `agent-skill-packages`, `slop`, `mcp`.
+  (primary user on desktops: imports `private-common` plus `agent-hub-client`, beeper, browse, gh, restic, ...).
+- `private-common.nix`: primary user on every host: `home-base`, `git`, `agent-skill-packages`, `slop`, `mcp`,
+  `agent-memory`, `session-search`, `herdr`.
   This is how `agent-skills` and `agent-hooks` reach the user (see `modules/apps/ai/AGENTS.md`).
 - Home Manager basics cover shared home setup, XDG paths and narrowly scoped decluttering.
 - Hardware and boot aspects include `bare-metal`, `boot`, `boot-limine`, `zfs`, `intel-gpu`, `btop-intel-gpu`, `hibernation`, `disko` and `media-share`.

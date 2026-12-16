@@ -21,12 +21,42 @@ Changes here use the `slop:` commit prefix.
 - MCP server configuration is shared. Other tools are opt-in and imported for
   selected hosts' primary users.
 
+## Memory, session search and the agent hub
+
+- `agent-memory`: Hermes-style shared memory. `MEMORY.md` (2200 chars) and `USER.md` (1375 chars) in
+  `nunix.agentMemory.directory` are local views rendered from `log/<host>.jsonl`, one append-only operation log
+  per machine. Only `log/` is synced (the `agent-memory` Syncthing folder): each file has one writer, so updates
+  made on several desktops before a sync all survive. Never sync the rendered views or write them directly; the
+  `agent-memory-render` path unit re-renders them when another machine's log arrives. Operations use a
+  Lamport-style time, so clock skew cannot reorder an edit before what it edited. Concurrent adds are all
+  kept, the later of two replaces wins, and a remove wins over any replace; identical entries are matched together. Every render blanks, in the
+  machine's own log, text that a later remove or replace made obsolete, so removal erases it fleetwide (session
+  transcripts indexed by deja are out of scope). A SessionStart
+  hook injects a snapshot into Claude Code and Codex; opencode reads the files as `instructions`. Agents edit them
+  only through the `agent-memory` CLI (`_agent-memory.py`, which enforces the caps) and the `agent-memory` skill.
+  Claude auto-memory and Codex memories are off; do not turn them back on.
+- `agent-trust`: `nunix.agentTrust.roots` (default `~/work`) is trusted by every harness. Activation merges
+  `hasTrustDialogAccepted` per root into Claude's mutable `.claude.json` (trust covers subfolders) and appends a
+  Codex `[projects."…"]` table per root and git repo below it (Codex trust is per exact path, not inherited).
+  Do not list Codex projects in `slop.nix`; opencode has no workspace trust.
+- `session-search`: deja-vu indexes every harness's sessions locally and serves them over stdio MCP (`deja`).
+  Never run `deja install`: its recall hooks inject context automatically. `nunix.sessionSearch.syncPeers` runs
+  `deja sync ssh --both` hourly; only the hub sets it, from the desktops that register themselves with
+  `nunix.agentPeers.<host> = { }` in their host file.
+- `agent-hub` (`agent-hub.nix`): the flake-level `nunix.agentHub` names one always-on desktop. It contributes
+  linger and the HM `agent-hub` aspect (Claude Remote Control, `opencode serve`, `codex app-server` on the
+  Tailscale address) to that host. `agent-hub-client` (in `private-desktop`) gives other desktops `oc-hub` and
+  `cx-hub`. Secrets `agent_hub_opencode_password` and `agent_hub_codex_token` live in `common/home.yaml`.
+- `herdr`: the herdr TUI. Its integrations are captured at build time from `herdr integration install` and
+  registered through `nunix.agentHooks` and `programs.opencode.cli.plugins`; never run the installer on a host.
+- Hindsight (`modules/services/hindsight.nix`) is disabled and must not be re-imported alongside these.
+
 ## Dependency on `private-common`
 
 `rea` and `agent-workspace` set `nunix.agentSkills.sources.<name>`. That option exists only when `agent-skills` is
 imported, which happens via `private-common` -> `agent-skill-packages` -> `agent-skills`. Import them only for the
 primary user, who also gets `private-common`. A host that adds `rea` without `private-common` fails evaluation.
-`slop` imports `agent-hooks`.
+`slop` imports `agent-hooks`; `agent-memory` and `herdr` set `nunix.agentHooks` and rely on that import.
 
 ## Rules
 

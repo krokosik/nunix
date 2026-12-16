@@ -13,7 +13,8 @@ below were investigated on **horus**, last reviewed **2026-10-16**.
 | NVIDIA / `~/.nv` | implemented, not deployed | System profile and patched GSR tested; recording/performance check after switch |
 | OCI CLI / `~/.oci` | implemented, not deployed | Wrapper tested; existing credentials need a separate migration plan |
 | Parsec / `~/.parsec`, `~/.parsec-persistent` | Flatpak installed | Test GUI/login/streaming; next switch removes native launcher |
-| Hindsight client / `~/.hindsight` | implemented, not deployed | After switch: run an agent session, confirm no `~/.hindsight` recurrence |
+| Hindsight client / `~/.hindsight` | exception | Client disabled (replaced by `agent-memory`/`session-search`); delete `~/.hindsight` |
+| deja-vu / `~/.deja` | implemented, not deployed | After switch: run `deja index`, confirm nothing appears in `~/.deja` |
 
 Statuses: `investigating`, `approved`, `applied`, `verified`, `blocked`, `exception`.
 Verification is limited to the version and launch route actually tested.
@@ -236,3 +237,15 @@ fields and repeated boilerplate. Do not log secrets or user history contents.
 Use [ArchWiki](https://wiki.archlinux.org/title/XDG_Base_Directory),
 [XDG spec](https://specifications.freedesktop.org/basedir-spec/latest/), Context7,
 xdg-ninja and upstream issues as needed, not as an exhaustive per-case checklist.
+
+## DEJA-VU — `~/.deja`
+
+- **Found (lindbladian, 2026-12-15):** deja-vu 0.25.6 keeps its index in `~/.deja/index`, with
+  `index.lock` and `index.usage.jsonl` beside it, unless `DEJA_INDEX_DIR` is set. Config and notes
+  paths have their own variables (`DEJA_CONFIG_FILE`, `DEJA_NOTES_FILE`).
+- **Tested:** with `DEJA_INDEX_DIR` pointing at a scratch directory, a full `deja index` wrote only
+  there and to its parent (lock and usage files); nothing appeared under `~`.
+- **Implemented:** `modules/apps/ai/session-search.nix` wraps `deja` with `--set-default` for
+  `DEJA_INDEX_DIR=$XDG_DATA_HOME/deja/index`, `DEJA_NOTES_FILE` and `DEJA_CONFIG_FILE`.
+- **Not yet checked:** where `deja sync` keeps its machine list and encryption state.
+- **Rollback:** remove the wrapper variables; deja falls back to `~/.deja`.

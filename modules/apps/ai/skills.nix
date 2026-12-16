@@ -15,7 +15,10 @@
         {
           pname = "nunix";
           src = ../../../ai/skills;
-          names = singleton "deslopify";
+          names = [
+            "agent-memory"
+            "deslopify"
+          ];
         }
         {
           pname = "context7-skills";

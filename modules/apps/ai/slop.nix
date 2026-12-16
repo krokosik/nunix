@@ -8,7 +8,6 @@
       ...
     }:
     let
-      inherit (lib.attrsets) genAttrs;
       inherit (lib.generators) toJSON;
       inherit (lib.hm.dag) entryAfter;
       inherit (lib.lists) concatMap singleton;
@@ -69,20 +68,6 @@
             codex = "${getExe rtk} hook codex";
           };
         };
-
-        # herdr-app writes and updates this script itself (`herdr integration
-        # install codex`); only its registration is declared here. Codex's trust
-        # hash covers the command, not the script, so updates stay trusted. The
-        # script is absent until herdr installs it, so skip quietly until then.
-        herdr.SessionStart = singleton {
-          timeout = 10;
-          command.codex = "${pkgs.writeShellScript "herdr-codex-session" /* bash */ ''
-            script=${escapeShellArg "${codexConfigDir}/herdr-agent-state.sh"}
-            if [ -f "$script" ]; then
-              exec ${getExe pkgs.bash} "$script" session
-            fi
-          ''}";
-        };
       };
 
       sops.secrets = {
@@ -95,7 +80,6 @@
           (with agentPackages; [
             rtk
             skills
-            herdr-app
           ])
           ++ (with pkgs; singleton bubblewrap);
 
@@ -186,25 +170,6 @@
               (fileContents environmentContext)
             ];
             approvals_reviewer = "auto_review";
-
-            features.memories = true;
-
-            projects =
-              genAttrs
-                (map (name: "${config.home.homeDirectory}/work/${name}") [
-                  "nunix"
-                  "rydar-sim"
-                  "rustpill"
-                  "nunix-secrets"
-                  "split-pro"
-                  "combik"
-                  "mpmath"
-                  "spin1"
-                  "xmsr"
-                ])
-                (_: {
-                  trust_level = "trusted";
-                });
 
             model_providers.macierz = {
               name = "Macierz";

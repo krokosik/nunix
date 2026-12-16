@@ -99,5 +99,6 @@ in
     userKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICKQ6w8k1Jk8JMK+QZXYgu57e+OChXEoHFiPt7T8PEcE wkrokosz@lindbladian";
   };
   nunix.workstations.lindbladian = { };
+  nunix.agentHub.host = "lindbladian";
   flake.nixosConfigurations = config.flake.lib.mkNixos "x86_64-linux" "lindbladian";
 }
