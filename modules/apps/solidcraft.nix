@@ -13,7 +13,15 @@
       inherit (lib.meta) getExe';
       inherit (lib.modules) mkMerge;
 
-      solidcraft = inputs.solidcraft.packages.${pkgs.stdenv.hostPlatform.system}.solidcraft;
+      # With thin LTO, a rustc job per core runs a 31 GB builder out of memory.
+      # cargoBuildHook reads NIX_BUILD_CORES after preBuild, so cap it there.
+      solidcraft =
+        inputs.solidcraft.packages.${pkgs.stdenv.hostPlatform.system}.solidcraft.overrideAttrs
+          (old: {
+            preBuild = (old.preBuild or "") + /* bash */ ''
+              export NIX_BUILD_CORES=$(( NIX_BUILD_CORES < 6 ? NIX_BUILD_CORES : 6 ))
+            '';
+          });
 
       # The skills call `solidcraft-cli` from PATH and read each other's
       # references, so they come from the same revision as the package.
