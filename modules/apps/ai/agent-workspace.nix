@@ -93,17 +93,17 @@
             in
             stdenv.mkDerivation (finalAttrs: {
               pname = "agent-workspace-linux";
-              version = "0.5.1";
+              version = "0.8.0";
 
               src = fetchurl {
                 url = "https://github.com/agent-sh/agent-workspace-linux/releases/download/v${finalAttrs.version}/agent-workspace-linux-x86_64-unknown-linux-gnu";
-                hash = "sha256-EMRNkmGTz8vrGBjl2m7O/rMKtga6HJ6LrBbDEmCXCAI=";
+                hash = "sha256-2fWglgIbuUmBL/Qudv4+GCbBh4hGpk/MXxPOZbeItpI=";
               };
 
               skillSrc = fetchzip {
                 url = "https://codeload.github.com/agent-sh/agent-workspace-linux/tar.gz/refs/tags/v${finalAttrs.version}";
                 extension = "tar.gz";
-                hash = "sha256-NaaUTwcbi7LbD9RferiXdxWwt0BgvibcrPuVgI8OnLc=";
+                hash = "sha256-LwjtkP8fSIUa0yb4YKAonDnIRRWkiTqFQRHqHH9OpJc=";
               };
 
               nativeBuildInputs = [
