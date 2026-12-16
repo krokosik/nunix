@@ -77,6 +77,7 @@ in
       ipv4 = "100.122.167.68";
       ipv6 = "fd7a:115c:a1e0::353a:a745";
     };
+    hostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGvaPAP0/qNC9NpC3qz7RSHpgT9+OcvAEWz9Y8q4QmCJ";
     userKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKw9/vuQetryM92flnnOazWpHJSfvK9am/JVmUiZLHsu krokosik@horus";
   };
   nunix.agentPeers.horus = { };
