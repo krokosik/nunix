@@ -5,6 +5,7 @@
       config.flake.modules.nixos.boot
       config.flake.modules.nixos.zfs
       config.flake.modules.nixos.server
+      config.flake.modules.nixos.geoip-web-filter
     ];
     hardware.facter.reportPath = ./facter.json;
 

@@ -25,7 +25,6 @@ in
         nixos.authentik-flows
         nixos.authentik-google
         nixos.geoipupdate
-        nixos.ip2location
         nixos.nfs
         nixos.storage-backups
         nixos.garage
