@@ -48,6 +48,7 @@ in
 
       home-manager.sharedModules = [
         hm.blender
+        hm.orcaslicer
         hm.rea
         hm.agent-workspace
         hm.hyprland-primary-monitor

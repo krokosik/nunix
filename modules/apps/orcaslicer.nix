@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.orcaslicer = { lib, ... }: {
+  flake.modules.homeManager.orcaslicer = { lib, ... }: {
     services.flatpak.packages = lib.lists.singleton "com.orcaslicer.OrcaSlicer";
   };
 }
