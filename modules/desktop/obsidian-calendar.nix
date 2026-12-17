@@ -10,6 +10,7 @@ in
     imports = lib.lists.singleton hm.dcal-export;
     services.dcal-export = {
       enable = true;
+      requireDaemonUnit = false;
       outputFile = "${config.xdg.userDirs.documents}/vault/SYSTEM/CALENDAR/events.json";
     };
   };

@@ -54,7 +54,7 @@ _: {
 
           start=${lib.escapeShellArg cfg.startOfRange}
           from=$(date --date "$start" --iso-8601=seconds)
-          to=$(date --date "$start + ${toString cfg.days} days" --iso-8601=seconds)
+          to=$(date --date "$start ${toString cfg.days} days" --iso-8601=seconds)
 
           tmp=$(mktemp "$outdir/.$(basename "$out").XXXXXX")
           trap 'rm -f "$tmp" "$tmp.events" "$tmp.cals"' EXIT
