@@ -85,7 +85,8 @@ and `just grpc-store-cert <host>`.
 
 Fleet CI on lindbladian runs `nunix-build-all.timer`, which fetches `main`
 into a separate checkout daily at 04:00 and builds every host, keeping successful
-outputs. When every host build succeeds, systemd automatically triggers
+outputs. On Sundays it first updates every flake input except `my-secrets` and
+commits the lock in that checkout only; the update is never pushed. When every host build succeeds, systemd automatically triggers
 `nunix-deploy-servers`, which deploys the freshly built revision to anubis and
 osiris with deploy-rs rollback. This configured automation is distinct from
 authorization to initiate a manual or new deployment; successful builds alone

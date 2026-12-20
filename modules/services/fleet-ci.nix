@@ -37,7 +37,7 @@
     {
       systemd = {
         timers.nunix-build-all = {
-          description = "Build every nunix host daily";
+          description = "Build every nunix host daily, with updated inputs on Sundays";
           wantedBy = singleton "timers.target";
           timerConfig = {
             OnCalendar = "*-*-* 04:00:00";
@@ -83,6 +83,26 @@
             git -C "$checkout" remote set-url origin "$NUNIX_REPOSITORY"
             git -C "$checkout" fetch --no-tags --depth=1 origin "$NUNIX_BRANCH"
             git -C "$checkout" checkout --force --detach FETCH_HEAD
+
+            # WEEKLY INPUT UPDATE
+            # On Sundays, build new inputs. The commit stays in this checkout and is never pushed.
+            if [ "$(date +%u)" -eq 7 ]; then
+              inputsJson=$(nix eval --json --file "$checkout/flake.nix" \
+                --apply 'flake: builtins.attrNames (builtins.removeAttrs flake.inputs [ "my-secrets" ])')
+              inputLines=$(jq --exit-status --raw-output '.[]' <<< "$inputsJson")
+              mapfile -t inputs <<< "$inputLines"
+              # With no inputs named, Nix would also update my-secrets.
+              nix flake update --accept-flake-config --flake "$checkout" "''${inputs[@]}"
+              if git -C "$checkout" diff --quiet -- flake.lock; then
+                printf 'Flake inputs already up to date\n'
+              else
+                git -C "$checkout" \
+                  -c user.name="nunix fleet CI" \
+                  -c user.email=${config.constants.systemEmail} \
+                  commit --quiet --message "update: Update flake inputs" -- flake.lock
+              fi
+            fi
+
             printf 'Building nunix revision %s\n' "$(git -C "$checkout" rev-parse HEAD)"
 
             hostNames=$(nix eval --json --no-update-lock-file --accept-flake-config \
