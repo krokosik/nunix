@@ -94,7 +94,10 @@
             failed=()
             for host in "''${hosts[@]}"; do
               printf '\nBuilding host %s\n' "$host"
+              # The daemon defaults would run 20 jobs on all 20 cores each, exhausting
+              # memory until earlyoom, which prefers nix, kills this client.
               if nix build --keep-going --no-update-lock-file --accept-flake-config \
+                --max-jobs 4 --cores 6 \
                 --out-link "$STATE_DIRECTORY/results/$host" \
                 "$checkout#nixosConfigurations.$host.config.system.build.toplevel"; then
                 printf 'Build succeeded: %s\n' "$host"
