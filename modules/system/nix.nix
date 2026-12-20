@@ -116,6 +116,8 @@
             "nvidia-settings"
             "nvidia-kernel-modules"
             "obsidian"
+            "steam"
+            "steam-unwrapped"
             "vscode-extension-fill-labs-dependi"
             "vscode-extension-ms-vscode-remote-vscode-remote-extensionpack"
             "inventor"

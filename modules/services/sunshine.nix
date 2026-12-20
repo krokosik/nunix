@@ -4,7 +4,9 @@
 # the desktop that symlink points at Hyprland. Game apps start cage-tty1, which
 # ends the Hyprland session (and with it DMS and voxtype), stops whisper-server
 # and runs a headless cage that retargets the symlink. Games then join cage as
-# plain Wayland clients. Stopping cage, for whatever reason, restores greetd
+# plain Wayland clients; X11 clients such as Steam use cage's XWayland, whose
+# DISPLAY cage publishes in $XDG_RUNTIME_DIR. With programs.steam enabled, Big
+# Picture is offered directly and nested in gamescope. Stopping cage, for whatever reason, restores greetd
 # with a one-shot autologin, so a locked Hyprland is back for the next launch.
 {
   flake.modules.nixos.sunshine =
@@ -15,7 +17,7 @@
       ...
     }:
     let
-      inherit (lib.lists) singleton;
+      inherit (lib.lists) optional optionals singleton;
       inherit (lib.meta) getExe getExe';
       inherit (lib.modules) mkBefore mkForce;
       inherit (lib.strings) escapeShellArg;
@@ -24,6 +26,7 @@
       home = config.users.users.${user}.home;
 
       waylandLink = "sunshine-wayland";
+      x11DisplayFile = "sunshine-x11-display";
       desktopOutput = "DP-1";
       gameOutput = "HEADLESS-1";
       greetdRunfile = "/var/lib/greetd/runfile";
@@ -38,9 +41,14 @@
         ${coreutils}/ln -sfn -- "''${WAYLAND_DISPLAY:?}" "''${XDG_RUNTIME_DIR:?}/${waylandLink}"
       '';
 
+      # cage gives its XWayland DISPLAY only to this placeholder. Apps launched by Sunshine read it here.
       cageHost = pkgs.writeShellScript "sunshine-cage-host" /* bash */ ''
         set -eu
         ${linkWaylandDisplay}
+        if [[ -n ''${DISPLAY-} ]]; then
+          printf '%s\n' "$DISPLAY" > "$XDG_RUNTIME_DIR/${x11DisplayFile}.tmp"
+          ${coreutils}/mv --force -- "$XDG_RUNTIME_DIR/${x11DisplayFile}.tmp" "$XDG_RUNTIME_DIR/${x11DisplayFile}"
+        fi
         exec ${coreutils}/sleep infinity
       '';
 
@@ -100,6 +108,74 @@
         cd -- ${escapeShellArg hookshotDirectory}
         exec ${hookshot}
       '';
+
+      steam = getExe config.programs.steam.package;
+
+      # Steam runs in its own session so Sunshine's SIGTERM reaches only this wrapper, which
+      # asks Steam to quit cleanly (cloud saves sync) within the app's exit-timeout.
+      launchSteam = pkgs.writeShellScript "launch-steam" /* bash */ ''
+        set -u
+
+        running() {
+          ${getExe' pkgs.procps "pgrep"} --uid "$UID" --exact steam >/dev/null
+        }
+
+        shutdown_steam() {
+          local tries=80
+          running || return 0
+          ${steam} -shutdown || true
+          while running && (( tries-- > 0 )); do
+            ${coreutils}/sleep 0.5
+          done
+        }
+
+        # A desktop Steam left running would take over the launch.
+        shutdown_steam
+
+        display_file="$XDG_RUNTIME_DIR/${x11DisplayFile}"
+        if [[ ! -s $display_file ]]; then
+          printf 'cage has not published an XWayland display in %s\n' "$display_file" >&2
+          exit 1
+        fi
+        DISPLAY=$(<"$display_file")
+        export DISPLAY
+
+        ${getExe' pkgs.util-linux "setsid"} --wait -- "$@" &
+        child=$!
+        trap shutdown_steam TERM
+        while kill -0 "$child" 2>/dev/null; do
+          wait "$child"
+        done
+      '';
+
+      # Nested in cage, which stays the surface Sunshine captures.
+      steamGamescope = pkgs.writeShellScript "steam-gamescope" /* bash */ ''
+        exec ${getExe pkgs.gamescope} --backend wayland \
+          --output-width "''${SUNSHINE_CLIENT_WIDTH:-1920}" \
+          --output-height "''${SUNSHINE_CLIENT_HEIGHT:-1080}" \
+          --nested-refresh "''${SUNSHINE_CLIENT_FPS:-60}" \
+          --fullscreen --steam \
+          -- ${steam} -gamepadui
+      '';
+
+      mkGameApp =
+        {
+          name,
+          cmd,
+          check ? null,
+          exitTimeout ? 5,
+        }:
+        {
+          inherit name cmd;
+          auto-detach = false;
+          exit-timeout = exitTimeout;
+          prep-cmd =
+            optional (check != null) { do = check; }
+            ++ singleton {
+              do = "${sunshineMode} game";
+              undo = "${sunshineMode} desktop";
+            };
+        };
     in
     {
       services.sunshine = {
@@ -120,18 +196,23 @@
             name = "Desktop";
             prep-cmd = singleton { do = "${sunshineMode} desktop"; };
           }
-          {
+          (mkGameApp {
             name = "Hookshot";
             cmd = "${launchHookshot}";
-            auto-detach = false;
-            prep-cmd = [
-              { do = "${coreutils}/test -x ${hookshot}"; }
-              {
-                do = "${sunshineMode} game";
-                undo = "${sunshineMode} desktop";
-              }
-            ];
-          }
+            check = "${coreutils}/test -x ${hookshot}";
+          })
+        ]
+        ++ optionals config.programs.steam.enable [
+          (mkGameApp {
+            name = "Steam Big Picture";
+            cmd = "${launchSteam} ${steam} -gamepadui";
+            exitTimeout = 45;
+          })
+          (mkGameApp {
+            name = "Steam Big Picture (gamescope)";
+            cmd = "${launchSteam} ${steamGamescope}";
+            exitTimeout = 45;
+          })
         ];
       };
 

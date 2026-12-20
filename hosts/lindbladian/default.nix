@@ -17,13 +17,13 @@ in
         nixos.freecad
         nixos.kicad
         nixos.inventor
-        nixos.orcaslicer
         nixos.prusaslicer
 
         inputs.nixos-hardware.nixosModules.common-cpu-intel-cpu-only
         inputs.nixos-hardware.nixosModules.common-gpu-nvidia-nonprime
         inputs.nixos-hardware.nixosModules.common-pc-ssd
         nixos.sunshine
+        nixos.steam
         nixos.fleet-ci
         nixos.mathematica
         nixos.boot-limine
@@ -77,6 +77,7 @@ in
       home-manager.users.${config.nunix.self.user}.imports = [ hm.private-desktop ];
 
       home-manager.sharedModules = [
+        hm.orcaslicer
         hm.rea
         hm.agent-workspace
       ];
