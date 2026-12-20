@@ -976,16 +976,16 @@
         "vpn-confinement": "vpn-confinement"
       },
       "locked": {
-        "lastModified": 1797681292,
-        "narHash": "sha256-HIhj8HVbG1g2jrYlBRFwSw6RZ5zc6t7OncXKpfs0Bm4=",
+        "lastModified": 1797533147,
+        "narHash": "sha256-NR3NsFUnBqh2E9qhQhMMpy8rDiPOuCS3vak2Xg2QQmE=",
         "owner": "kiriwalawren",
         "repo": "nixflix",
-        "rev": "27c7146ba75adbc8f5619e24a4800711bb3378f8",
+        "rev": "f6d1a39c0b5c818fed8164d66a18c9cd106d52d3",
         "type": "github"
       },
       "original": {
         "owner": "kiriwalawren",
-        "ref": "main",
+        "ref": "v7.0.0",
         "repo": "nixflix",
         "type": "github"
       }

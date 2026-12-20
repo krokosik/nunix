@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ ... }:
 {
   flake.modules.nixos.nixflix =
     {
@@ -18,10 +18,6 @@
       ipExe = getExe' pkgs.iproute2 "ip";
       natpmpcExe = getExe pkgs.libnatpmp;
       oidc = config.mkAuthentik.oidcApps.jellyfin;
-      afterJellyfin = {
-        after = singleton config.systemd.services.jellyfin.name;
-        wants = singleton config.systemd.services.jellyfin.name;
-      };
     in
     {
       sops.secrets = {
@@ -123,15 +119,14 @@
           plugins = {
             "SSO-OIDC-Authentication" = {
               enable = true;
-              # The Jellyfin 10.11-compatible release reports a different API name.
-              apiName = "SSO-OIDC Authentication";
+              # The provider list replaces the stored one on every apply, which clears the
+              # plugin's TOFU endpoint pins; they are re-pinned on the next login.
               config = {
-                DefaultProvider = "authentik";
                 AutoCreateUsers = true;
                 # Reuse existing accounts and watch history on their first OIDC login.
                 MigrateLocalUsers = true;
-                SyncDisplayName = false;
                 DefaultRoleName = "";
+                ServerBaseUrl = config.mkTraefikServices.jellyfin.fullHostname;
                 Providers = singleton {
                   ProviderId = "authentik";
                   DisplayName = "Authentik";
@@ -139,11 +134,11 @@
                   Authority = oidc.issuerUrl;
                   ClientId._secret = config.sops.secrets.${oidc.credentials.clientId.secretName}.path;
                   ClientSecret._secret = config.sops.secrets.${oidc.credentials.clientSecret.secretName}.path;
-                  ServerBaseUrl = config.mkTraefikServices.jellyfin.fullHostname;
                   Scopes = "openid profile email";
                   RoleClaim = "groups";
                   UsernameClaim = "preferred_username";
                   ButtonColor = "#fd4b2d";
+                  SyncDisplayName = false;
                   SyncProfileImage = false;
                   StrictAccessTokenValidation = true;
                 };
@@ -153,7 +148,6 @@
                       RoleName = role;
                       ProviderFilter = "authentik";
                       IsAdmin = role == "admins";
-                      Priority = if role == "admins" then 100 else 50;
                       EnableAllLibraries = true;
                       EnableMediaPlayback = true;
                       EnableRemoteAccess = true;
@@ -180,14 +174,46 @@
               config.ExtractionDuringLibraryScan = true;
             };
 
-            # Try again on 26.11 and nixflix v6
-            # LAPSE = {
-            #   enable = true;
-            #   package = inputs.nixflix.lib.jellyfinPlugins.fromRepo {
-            #     version = "2.2.0";
-            #     hash = "sha256-16jaQRh1rIFE27nSSEWNF7UjVsPJDaRf24Ews0BZGas=";
-            #   };
-            # };
+            # The sync engine is downloaded at runtime (runs through nix-ld): install it
+            # once from Dashboard > LAPSE. Per-library auto sync is keyed by library
+            # GUIDs, so it is enabled in the UI rather than here.
+            LAPSE = {
+              enable = true;
+              # Replace the subtitle in place (with a .bak) instead of adding a second
+              # ".shifted" track; low-confidence results still go to a sidecar.
+              config.OutputMode = "OverwriteWithBackup";
+            };
+
+            "Intro Skipper".enable = true;
+
+            # Required by SeerrFin to inject its UI into Jellyfin Web.
+            "File Transformation".enable = true;
+
+            # Scripts are declared here; ones added in the plugin's UI are replaced.
+            "JavaScript Injector" = {
+              enable = true;
+              config.CustomJavaScripts = singleton {
+                Name = "Audio profiles";
+                Script = builtins.readFile ./jellyfin-audio-profiles.js;
+                Enabled = true;
+                RequiresAuthentication = true;
+              };
+            };
+
+            # Requests go to Seerr as the viewer's linked Seerr user (X-Api-User),
+            # so that user's permissions and quotas apply.
+            SeerrFin = {
+              enable = true;
+              config = {
+                JellyseerrUrl = "http://${config.nixflix.seerr.connectionAddress}:${toString config.nixflix.seerr.port}";
+                ExternalJellyseerrUrl = config.mkTraefikServices.seerr.fullHostname;
+                JellyseerrApiKey._secret = config.sops.secrets.seerr_api_key.path;
+                SonarrUrl = "http://${config.nixflix.sonarr.connectionAddress}:${toString config.nixflix.sonarr.settings.server.port}";
+                SonarrApiKey._secret = config.sops.secrets.sonarr_api_key.path;
+                RadarrUrl = "http://${config.nixflix.radarr.connectionAddress}:${toString config.nixflix.radarr.settings.server.port}";
+                RadarrApiKey._secret = config.sops.secrets.radarr_api_key.path;
+              };
+            };
           };
 
           libraries =
@@ -199,7 +225,8 @@
                 ];
                 saveSubtitlesWithMedia = true;
                 allowEmbeddedSubtitles = "AllowAll";
-                requirePerfectSubtitleMatch = true;
+                # LAPSE re-times subtitles to the audio, so a release mismatch is fine.
+                requirePerfectSubtitleMatch = false;
                 skipSubtitlesIfAudioTrackMatches = false;
                 skipSubtitlesIfEmbeddedSubtitlesPresent = true;
               };
@@ -209,12 +236,21 @@
               Movies = subtitleSettings;
             };
 
-          # TODO: On Jellyfin 12, migrate this to OIDC plugin 2.x automatic branding.
+          # The OIDC plugin's automatic branding is done by its settings page in the
+          # browser, and nixflix rewrites Branding on every restart, so the plugin's own
+          # snippet is declared here instead. Its markers let the settings page see it
+          # as installed. Based on `curl http://127.0.0.1:8096/sso/OIDC/LoginButtonSnippet`
+          # with "Hide manual login" on, minus the Authentik Quick Connect link (Jellyfin's
+          # own Quick Connect button stays). The password form is only hidden in the web
+          # UI: other clients and the API still accept it, as a break-glass path.
           branding = {
-            # A form avoids Jellyfin rewriting anchors into differently styled link buttons.
-            # Keep the HTML on one line so Markdown does not escape it or wrap it in a paragraph.
             loginDisclaimer = /* html */ ''
-              <div class="readOnlyContent"><form action="/sso/OIDC/Start/authentik" method="get"><button is="emby-button" type="submit" class="raised button-submit block emby-button" style="background: #fd4b2d !important;"><span>Sign in with Authentik</span></button></form></div>
+              <!-- oidc-sso-buttons:start -->
+              <div id="oidc-sso-buttons" class="readOnlyContent">
+                <h1 class="sectionTitle oidc-sso-title">Please sign in</h1>
+                <a class="raised button-submit block emby-button oidc-sso-btn" target="_self" data-provider="authentik" href="/sso/OIDC/Start/authentik"><span>Authentik</span></a>
+              </div>
+              <!-- oidc-sso-buttons:end -->
             '';
 
             # Preserve Nixflix's theme import when extending the default branding CSS.
@@ -223,12 +259,26 @@
                 @import url("https://theme-park.dev/css/base/jellyfin/${config.nixflix.theme.name}.css");
               ''
               + /* css */ ''
-                #loginPage .loginDisclaimer {
-                  width: 100%;
-                }
+                /* oidc-sso-buttons:start */
+                .readOnlyContent:has(#oidc-sso-buttons){display:flex;flex-direction:column}
+                .readOnlyContent:has(#oidc-sso-buttons) .loginDisclaimerContainer{order:-1}
+                .loginDisclaimerContainer:has(#oidc-sso-buttons),
+                .loginDisclaimerContainer:has(#oidc-sso-buttons) .loginDisclaimer{display:block;width:100%;margin:0;padding:0}
+                #oidc-sso-buttons{width:100%;margin:0}
+                #oidc-sso-buttons a.oidc-sso-btn{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;margin:0 0 .25em;padding:1.05em 1em;line-height:1;color:#fff;text-decoration:none;text-align:center}
+                #oidc-sso-buttons a[data-provider="authentik"]{background-color:#fd4b2d;background-image:none}
+                #oidc-sso-buttons a.oidc-sso-btn,#oidc-sso-buttons a.oidc-sso-btn span{color:#fff !important}
+                #loginPage .manualLoginForm{display:none}
+                #loginPage .readOnlyContent .btnForgotPassword{display:none}
+                #oidc-sso-buttons .oidc-sso-title{margin:.25em 0 .35em;text-align:center}
+                /* oidc-sso-buttons:end */
               '';
           };
         };
+
+        # Real-time monitoring is off on the libraries, so let Sonarr and Radarr
+        # tell Jellyfin to rescan after an import, rename or delete.
+        notif.jellyfin.updateLibrary = true;
 
         seerr = {
           enable = true;
@@ -239,7 +289,8 @@
           settings.users = {
             localLogin = false;
             newPlexLogin = false;
-            defaultPermissions = 5;
+            # Seerr Permission bitmask: REQUEST (32), like Seerr's own default.
+            defaultPermissions = 32;
           };
         };
 
@@ -373,13 +424,6 @@
           jellyfin.unitConfig.RequiresMountsFor = singleton config.nixflix.mediaDir;
           qbittorrent.unitConfig.RequiresMountsFor = singleton config.nixflix.mediaDir;
           maintainerr.unitConfig.RequiresMountsFor = singleton config.nixflix.mediaDir;
-
-          # nixflix's Jellyfin config oneshots are not ordered after Jellyfin. When
-          # a switch restarts it (migrations answer 503 for a while), they race it
-          # and fail. jellyfin.service only counts as started once its
-          # wait-for-api ExecStartPost passes, so ordering after it is enough.
-          maintainerr-settings = afterJellyfin;
-          seerr-jellyfin = afterJellyfin;
 
           # vpn-confinement's wg-down deletes the namespace on a failed start but
           # cannot remove nonempty NAT chains. Clear those orphaned chains before
