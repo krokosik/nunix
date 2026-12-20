@@ -6,7 +6,7 @@
 # and runs a headless cage that retargets the symlink. Games then join cage as
 # plain Wayland clients; X11 clients such as Steam use cage's XWayland, whose
 # DISPLAY cage publishes in $XDG_RUNTIME_DIR. With programs.steam enabled, Big
-# Picture is offered directly and nested in gamescope. Stopping cage, for whatever reason, restores greetd
+# Picture is offered too. Stopping cage, for whatever reason, restores greetd
 # with a one-shot autologin, so a locked Hyprland is back for the next launch.
 {
   flake.modules.nixos.sunshine =
@@ -17,7 +17,7 @@
       ...
     }:
     let
-      inherit (lib.lists) optional optionals singleton;
+      inherit (lib.lists) optional singleton;
       inherit (lib.meta) getExe getExe';
       inherit (lib.modules) mkBefore mkForce;
       inherit (lib.strings) escapeShellArg;
@@ -148,16 +148,6 @@
         done
       '';
 
-      # Nested in cage, which stays the surface Sunshine captures.
-      steamGamescope = pkgs.writeShellScript "steam-gamescope" /* bash */ ''
-        exec ${getExe pkgs.gamescope} --backend wayland \
-          --output-width "''${SUNSHINE_CLIENT_WIDTH:-1920}" \
-          --output-height "''${SUNSHINE_CLIENT_HEIGHT:-1080}" \
-          --nested-refresh "''${SUNSHINE_CLIENT_FPS:-60}" \
-          --fullscreen --steam \
-          -- ${steam} -gamepadui
-      '';
-
       mkGameApp =
         {
           name,
@@ -180,6 +170,8 @@
     {
       services.sunshine = {
         enable = true;
+        # NVENC reads frames straight from the GPU instead of through system memory.
+        package = pkgs.cuda.sunshine;
         autoStart = true;
         capSysAdmin = false;
         openFirewall = true;
@@ -202,18 +194,11 @@
             check = "${coreutils}/test -x ${hookshot}";
           })
         ]
-        ++ optionals config.programs.steam.enable [
-          (mkGameApp {
-            name = "Steam Big Picture";
-            cmd = "${launchSteam} ${steam} -gamepadui";
-            exitTimeout = 45;
-          })
-          (mkGameApp {
-            name = "Steam Big Picture (gamescope)";
-            cmd = "${launchSteam} ${steamGamescope}";
-            exitTimeout = 45;
-          })
-        ];
+        ++ optional config.programs.steam.enable (mkGameApp {
+          name = "Steam Big Picture";
+          cmd = "${launchSteam} ${steam} -gamepadui";
+          exitTimeout = 45;
+        });
       };
 
       users.users.${user} = {

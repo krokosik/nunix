@@ -8,7 +8,12 @@
       ...
     }:
     let
-      inherit (lib.lists) elem singleton;
+      inherit (lib.lists)
+        all
+        elem
+        singleton
+        toList
+        ;
       inherit (lib.meta) getExe getExe';
       inherit (lib.strings) getName;
       user = config.nunix.self.user;
@@ -41,12 +46,14 @@
 
           # add extra cache substituters for binary cache access (e.g. cachix)
           substituters = [
+            "https://cache.nixos-cuda.org"
             "https://cache.numtide.com"
             "https://nix-community.cachix.org/"
             "https://niks3.${config.constants.privateDomain}"
           ];
           # add extra cache signing keys for binary cache access (e.g. cachix)
           trusted-public-keys = [
+            "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
             "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
             "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
             "niks3-1:hTt2LKPgxvboGPM2ZNZYLhuAkUQVJz9SmxDZh6vWqtw="
@@ -101,7 +108,7 @@
         systemPackages = singleton pkgs.nixfmt-tree;
       };
 
-      # Allow unfree packages and pulling some packages from stable
+      # Allow unfree packages and pulling some packages from stable, unstable or a CUDA build
       nixpkgs.config = {
         allowUnfreePredicate =
           pkg:
@@ -124,7 +131,15 @@
             "inventor-overlay"
             "surface-pro-8-camera-tuning"
             "zoom"
-          ];
+          ]
+          || (
+            let
+              licenses = toList (pkg.meta.license or [ ]);
+            in
+            # The CUDA redistributables, used by pkgs.cuda. `all` holds for an empty list, so require license metadata.
+            licenses != [ ]
+            && all (license: license.free or false || elem (license.shortName or "") [ "CUDA EULA" ]) licenses
+          );
         packageOverrides = pkgs: {
           stable = import inputs.nixpkgs {
             config = config.nixpkgs.config;
@@ -132,6 +147,13 @@
           };
           unstable = import inputs.nixpkgs-unstable {
             config = config.nixpkgs.config;
+            system = pkgs.stdenv.hostPlatform.system;
+          };
+          # Built with cudaSupport. The NixOS CUDA team caches it for the channel revisions it evaluates.
+          cuda = import inputs.nixpkgs {
+            config = config.nixpkgs.config // {
+              cudaSupport = true;
+            };
             system = pkgs.stdenv.hostPlatform.system;
           };
         };
