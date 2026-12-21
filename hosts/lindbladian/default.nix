@@ -45,6 +45,7 @@ in
       extraUsers = singleton "lab";
 
       desktop.sambaMounts.allUsers = true;
+      desktop.podman.enable = true;
 
       boot = {
         initrd.kernelModules = [
