@@ -61,7 +61,7 @@ in
   };
 
   # devices without a NixOS config
-  config.nunix.hosts.xq-dq72.tailscale = {
+  config.nunix.hosts.khonsu.tailscale = {
     ipv4 = "100.65.12.86";
     ipv6 = "fd7a:115c:a1e0::5e3a:c56";
   };

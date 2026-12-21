@@ -76,7 +76,11 @@ def main():
     if args.action == "apply" and args.secrets_dir:
         raise Abort("apply uses the locked my-secrets revision; commit, push and update the lock first")
     source = args.secrets_dir or Path(os.environ["NUNIX_POLICY_SECRETS"])
-    policy = json.loads(run("nix", "eval", "--json", "--file", str(source / "tailscale/policy.nix")))
+    arguments_path = json.dumps(os.environ["NUNIX_POLICY_ARGUMENTS"]).replace("${", "\\${")
+    policy = json.loads(run(
+        "nix", "eval", "--json", "--file", str(source / "tailscale/policy.nix"),
+        "--apply", f"policy: policy (builtins.fromJSON (builtins.readFile {arguments_path}))",
+    ))
     if args.action == "render":
         print(pretty(policy), end="")
         return

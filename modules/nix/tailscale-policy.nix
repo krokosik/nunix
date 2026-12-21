@@ -1,5 +1,17 @@
-{ inputs, ... }:
 {
+  inputs,
+  config,
+  lib,
+  ...
+}:
+let
+  inherit (lib.attrsets) mapAttrs;
+  inherit (lib.generators) toJSON;
+  inherit (lib.lists) singleton;
+in
+{
+  imports = singleton inputs.my-secrets.flakeModules.tailscalePolicy;
+
   perSystem =
     { pkgs, lib, ... }:
     let
@@ -14,6 +26,16 @@
         ];
         text = /* bash */ ''
           export NUNIX_POLICY_SECRETS=${inputs.my-secrets}
+          export NUNIX_POLICY_ARGUMENTS=${
+            pkgs.writeText "tailscale-policy-arguments.json" (
+              toJSON { } (
+                config.nunix.tailscalePolicy
+                // {
+                  hosts = mapAttrs (_: host: host.tailscale.ipv4) config.nunix.hosts;
+                }
+              )
+            )
+          }
           exec ${getExe pkgs.uv} run --offline --script ${../../scripts/tailscale-policy.py} "$@"
         '';
       };

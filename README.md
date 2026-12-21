@@ -92,7 +92,7 @@ The converted private age identity is used automatically by `sops edit`.
 
 ### Tailscale policy
 
-The policy lives in `nunix-secrets/tailscale/policy.nix`, as a Nix attrset.
+The policy lives in `nunix-secrets/tailscale/policy.nix`, as a Nix function.
 `just tailscale-policy-render` renders the locked `my-secrets` revision to JSON.
 Policy application is manual and independent of NixOS deployment.
 
@@ -129,12 +129,6 @@ Apply always uses the locked revision, runs policy validation and tests first,
 and uses an ETag to reject concurrent changes in the admin console.
 To roll back, restore the previous policy in the private repo, publish and lock
 that revision, then test and apply it through the same workflow.
-
-Khonsu's access is selected by its Tailscale IPv4 address. SSH checks still
-authenticate its owner every 12 hours; the network grants restrict access to
-the phone. Its HTTP(S) grant targets osiris's reverse proxy, including QUIC.
-These rules govern tailnet traffic; public web-service access remains governed
-by the public ingress and application authentication.
 
 ### Syncthing node identity
 

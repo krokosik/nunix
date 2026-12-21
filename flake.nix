@@ -61,7 +61,7 @@
 
     my-secrets = {
       url = "git+ssh://git@github-secrets/krokosik/nunix-secrets.git";
-      flake = false;
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # Its modules build their packages from our pkgs, so its own inputs are not needed
