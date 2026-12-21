@@ -12,7 +12,9 @@
         dcal
         aptos
         brightness
-        desktop-packages
+        brave
+        moonlight
+        vlc
         desktop-git
         desktop-tailscale
         extra-users

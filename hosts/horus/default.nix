@@ -48,6 +48,7 @@ in
 
       home-manager.sharedModules = [
         hm.blender
+        hm.kdenlive
         hm.orcaslicer
         hm.rea
         hm.agent-workspace

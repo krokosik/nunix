@@ -18,6 +18,8 @@ in
 
   flake.modules.homeManager.shared-desktop.imports = [
     hm.desktop-apps
+    hm.gparted
+    hm.qbittorrent
     hm.officecraft-flatpak
     hm.solidcraft
     hm.ghostty
