@@ -7,10 +7,16 @@
       ...
     }:
     let
-      inherit (lib.attrsets) attrNames optionalAttrs;
-      inherit (lib.lists) singleton;
-      inherit (lib.hm.dag) entryBetween;
+      inherit (lib.attrsets)
+        attrNames
+        attrValues
+        mapAttrsToList
+        optionalAttrs
+        ;
+      inherit (lib.lists) concatMap remove singleton;
+      inherit (lib.hm.dag) entryAfter entryBetween;
       inherit (lib.strings)
+        concatStringsSep
         escapeShellArg
         hasPrefix
         removePrefix
@@ -376,12 +382,66 @@
         profiles = profiles;
       };
 
-      # Multiple profiles make Home Manager link the entire extension directory
-      # into the store. Materialize its entries so remote VSIX staging can mkdir.
-      home.file.".vscode-oss/extensions" = {
-        target = "${dataFolder}/extensions";
-        recursive = true;
-      };
+      # Keep extension links declarative, but let Codium own profile membership.
+      # Home Manager otherwise puts every extensions.json in the read-only store.
+      home.file = {
+        ".vscode-oss/extensions" = {
+          target = "${dataFolder}/extensions";
+          recursive = true;
+          source = lib.mkForce "${
+            pkgs.buildEnv {
+              name = "codium-profile-extensions";
+              paths = concatMap (profile: profile.extensions) (attrValues config.programs.vscodium.profiles);
+            }
+          }/share/vscode/extensions";
+        };
+      }
+      // builtins.listToAttrs (
+        map (name: {
+          name = "${config.xdg.configHome}/VSCodium/User/profiles/${name}/extensions.json";
+          value.enable = false;
+        }) (remove "default" (attrNames profiles))
+      );
+
+      home.activation.mutableCodiumProfiles = entryAfter (singleton "linkGeneration") (
+        concatStringsSep "\n" (
+          mapAttrsToList (
+            name: profile:
+            let
+              manifest = pkgs.writeText "codium-${name}-extensions.json" (
+                pkgs.vscode-utils.toExtensionJson profile.extensions
+              );
+              target =
+                if name == "default" then
+                  "${config.xdg.dataHome}/codium/extensions/extensions.json"
+                else
+                  "${config.xdg.configHome}/VSCodium/User/profiles/${name}/extensions.json";
+            in
+            /* bash */ ''
+              (
+                target=${escapeShellArg target}
+                if [[ -v DRY_RUN ]]; then
+                  verboseEcho "Would merge mutable extension profile $target"
+                  exit 0
+                fi
+                ${pkgs.coreutils}/bin/mkdir --parents -- "$( ${pkgs.coreutils}/bin/dirname -- "$target" )"
+                temporary=$(${pkgs.coreutils}/bin/mktemp -- "$target.XXXXXXXX")
+                trap '${pkgs.coreutils}/bin/rm --force -- "$temporary"' EXIT
+                current="$target"
+                [[ -f "$current" ]] || current=${pkgs.writeText "empty-extensions.json" "[]"}
+                ${pkgs.jq}/bin/jq --slurp '
+                  .[0] as $declared | .[1] as $current |
+                  ($declared | map(.identifier.id | ascii_downcase)) as $ids |
+                  $declared + [$current[] | select(
+                    (.identifier.id | ascii_downcase) as $id | $ids | index($id) | not
+                  )]
+                ' ${manifest} "$current" > "$temporary"
+                ${pkgs.coreutils}/bin/mv --force -- "$temporary" "$target"
+              )
+            ''
+          ) config.programs.vscodium.profiles
+        )
+      );
 
       # Recursive home.file linking cannot traverse the previous store symlink.
       # Unlink only that legacy directory; preserve real, writable directories.
