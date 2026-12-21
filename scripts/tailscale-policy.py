@@ -91,7 +91,7 @@ def main():
     token = authenticate(credentials)
     tailnet = urllib.parse.quote(credentials["tailnet"], safe="")
     url = f"https://api.tailscale.com/api/v2/tailnet/{tailnet}/acl"
-    data = json.dumps(policy).encode()
+    data = pretty(policy).encode()
     if args.action in ("test", "apply"):
         result, _ = request(url + "/validate", data=data, token=token)
         if result and json.loads(result).get("errors"):
