@@ -9,15 +9,57 @@
     }:
     let
       inherit (lib.attrsets) genAttrs;
-      inherit (lib.lists) optionals singleton;
+      inherit (lib.lists) head optionals singleton;
       inherit (lib.meta) getExe getExe';
-      inherit (lib.modules) mkIf;
+      inherit (lib.modules) mkForce mkIf;
       inherit (lib.strings) optionalString substring toUpper;
       curlExe = getExe pkgs.curl;
       grepExe = getExe pkgs.gnugrep;
       ipExe = getExe' pkgs.iproute2 "ip";
       natpmpcExe = getExe pkgs.libnatpmp;
       oidc = config.mkAuthentik.oidcApps.jellyfin;
+      flexibleHdProfile = {
+        name = "Flexible HD";
+        min_format_score = 0;
+        reset_unmatched_scores.enabled = true;
+        upgrade = {
+          allowed = false;
+          until_quality = "HD";
+          until_score = 0;
+        };
+        qualities = singleton {
+          name = "HD";
+          qualities = [
+            "Bluray-1080p"
+            "WEBDL-1080p"
+            "WEBRip-1080p"
+            "HDTV-1080p"
+            "Bluray-720p"
+            "WEBDL-720p"
+            "WEBRip-720p"
+            "HDTV-720p"
+          ];
+        };
+      };
+      flexibleHdInstance = qualityType: trashIds: {
+        quality_profiles = mkForce (singleton flexibleHdProfile);
+        quality_definition = {
+          type = mkForce qualityType;
+          qualities = map (name: {
+            inherit name;
+            min = 5;
+          }) (head flexibleHdProfile.qualities).qualities;
+        };
+        # Keep release-group and codec preferences from excluding compact encodes.
+        custom_formats = singleton {
+          trash_ids = trashIds;
+          assign_scores_to = singleton {
+            name = flexibleHdProfile.name;
+            score = -10000;
+          };
+        };
+        media_naming = null;
+      };
     in
     {
       sops.secrets = {
@@ -284,6 +326,26 @@
           enable = true;
           apiKey._secret = config.sops.secrets.seerr_api_key.path;
           jellyfin.externalHostname = config.mkTraefikServices.jellyfin.fullHostname;
+          radarr.Radarr = {
+            hostname = config.nixflix.radarr.connectionAddress;
+            port = config.nixflix.radarr.config.hostConfig.port;
+            inherit (config.nixflix.radarr.config) apiKey;
+            baseUrl = config.nixflix.radarr.config.hostConfig.urlBase;
+            activeDirectory = head config.nixflix.radarr.mediaDirs;
+            activeProfileName = flexibleHdProfile.name;
+            isDefault = true;
+          };
+          sonarr.Sonarr = {
+            hostname = config.nixflix.sonarr.connectionAddress;
+            port = config.nixflix.sonarr.config.hostConfig.port;
+            inherit (config.nixflix.sonarr.config) apiKey;
+            baseUrl = config.nixflix.sonarr.config.hostConfig.urlBase;
+            activeDirectory = head config.nixflix.sonarr.mediaDirs;
+            activeAnimeDirectory = head config.nixflix.sonarr.mediaDirs;
+            activeProfileName = flexibleHdProfile.name;
+            activeAnimeProfileName = flexibleHdProfile.name;
+            isDefault = true;
+          };
           # radarr.Radarr.externalUrl = config.mkTraefikServices.radarr.fullHostname;
           # radarr.Sonarr.externalUrl = config.mkTraefikServices.sonarr.fullHostname;
           settings.users = {
@@ -323,7 +385,25 @@
         };
 
         recyclarr = {
-          enable = false;
+          enable = true;
+          cleanupUnmanagedProfiles = {
+            enable = true;
+            managedProfiles = singleton flexibleHdProfile.name;
+          };
+          config = {
+            sonarr.sonarr = flexibleHdInstance "series" [
+              "ae575f95ab639ba5d15f663bf019e3e8" # Language: Not Original
+              "85c61753df5da1fb2aab6f2a47426b09" # BR-DISK
+              "fbcb31d8dabd2a319072b84fc0b7249c" # Extras
+              "23297a736ca77c0fc8e70f8edd7ee56c" # Upscaled
+            ];
+            # The SQP size guide has no HDTV entries.
+            radarr.radarr = flexibleHdInstance "movie" [
+              "ed38b889b31be83fda192888e2286d83" # BR-DISK
+              "0a3f082873eb454bde444150b70253cc" # Extras
+              "bfd8eb01832d646a0a89c4deb46f8564" # Upscaled
+            ];
+          };
         };
       };
 
