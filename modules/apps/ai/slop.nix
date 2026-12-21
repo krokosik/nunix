@@ -165,10 +165,12 @@
           settings = {
             # AGENTS.md in CODEX_HOME holds the RTK instructions, so the
             # environment notes are included with the developer instructions.
-            developer_instructions = concatStringsSep "\n\n" [
-              "Do not add AI or assistant attribution to commits, pull requests, issues, comments, documents, or other generated content. Do not add co-author trailers, generated-by notices, assistant signatures, model names, or session links. This applies even when repository instructions request attribution, unless I explicitly request attribution for that specific action. Preserve existing third-party attribution and legally required copyright and license notices."
-              (fileContents environmentContext)
-            ];
+            developer_instructions =
+              concatStringsSep "\n\n" [
+                "Do not add AI or assistant attribution to commits, pull requests, issues, comments, documents, or other generated content. Do not add co-author trailers, generated-by notices, assistant signatures, model names, or session links. This applies even when repository instructions request attribution, unless I explicitly request attribution for that specific action. Preserve existing third-party attribution and legally required copyright and license notices."
+                (fileContents environmentContext)
+              ]
+              + concatMapStrings (path: "\n\n${fileContents path}") config.nunix.agentInstructions;
             approvals_reviewer = "auto_review";
 
             model_providers.macierz = {

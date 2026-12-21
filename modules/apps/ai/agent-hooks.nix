@@ -181,6 +181,12 @@
           };
         in
         {
+          options.nunix.agentInstructions = lib.options.mkOption {
+            type = lib.types.listOf lib.types.path;
+            default = [ ];
+            description = "Instruction files appended to Codex developer context.";
+          };
+
           options.nunix.agentHooks = mkOption {
             type = attrsOf (attrsOf (listOf hookType));
             default = { };

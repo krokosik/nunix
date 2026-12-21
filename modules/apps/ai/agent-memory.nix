@@ -15,12 +15,14 @@
     }:
     let
       inherit (lib.lists) singleton;
-      inherit (lib.meta) getExe;
+      inherit (lib.meta) getExe getExe';
+      inherit (lib.strings) fileContents;
       inherit (lib.options) mkOption;
       inherit (lib.strings) escapeShellArg;
       inherit (lib.types) str;
 
       cfg = config.nunix.agentMemory;
+      skill = ../../../ai/skills/agent-memory/SKILL.md;
 
       agent-memory = pkgs.callPackage (
         {
@@ -37,7 +39,7 @@
           );
           nativeBuildInputs = singleton makeWrapper;
           postBuild = /* bash */ ''
-            wrapProgram "$out/bin/agent-memory" --set-default AGENT_MEMORY_DIR ${escapeShellArg cfg.directory}
+            wrapProgram "$out/bin/agent-memory" --set-default AGENT_MEMORY_DIR ${escapeShellArg cfg.directory} --set AGENT_MEMORY_SYSTEMCTL ${getExe' pkgs.systemd "systemctl"}
           '';
           meta.mainProgram = "agent-memory";
         }
@@ -52,6 +54,8 @@
 
       config = {
         home.packages = singleton agent-memory;
+
+        nunix.agentInstructions = singleton skill;
 
         # Claude Code and Codex add the hook's additionalContext to the session.
         nunix.agentHooks.agent-memory.SessionStart = singleton {
@@ -85,11 +89,17 @@
         };
 
         programs = {
+          codex.settings.sandbox_workspace_write.writable_roots = singleton cfg.directory;
+          claude-code.settings.permissions.additionalDirectories = singleton cfg.directory;
+          claude-code.rules.agent-memory = fileContents skill;
+
           # opencode has no command hooks; it reads instruction files instead.
-          opencode.settings.instructions = map (name: "${cfg.directory}/${name}") [
-            "MEMORY.md"
-            "USER.md"
-          ];
+          opencode.settings.instructions =
+            singleton "${skill}"
+            ++ map (name: "${cfg.directory}/${name}") [
+              "MEMORY.md"
+              "USER.md"
+            ];
 
           claude-code.settings.autoMemoryEnabled = false;
           codex.settings.features.memories = false;

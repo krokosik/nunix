@@ -24,6 +24,8 @@ render, and every machine renders when logs arrive, so the text leaves all logs.
 """
 
 import argparse
+import datetime
+import subprocess
 import fcntl
 import json
 import os
@@ -198,6 +200,7 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     show = commands.add_parser("show", help="print both stores with usage")
     show.add_argument("--hook", choices=("claude-code", "codex"), help="print as SessionStart hook output")
+    commands.add_parser("doctor", help="report stores, peer logs and render health without writing")
     commands.add_parser("path", help="print the memory directory")
     commands.add_parser("render", help="rewrite MEMORY.md and USER.md from the logs")
     add = commands.add_parser("add", help="append an entry")
@@ -217,20 +220,60 @@ def main() -> None:
         print(directory)
         return
 
+    if arguments.command in ("show", "doctor"):
+        operations = read_operations(log)
+        stores = replay(operations)
+        if arguments.command == "show":
+            text = snapshot(stores)
+            if arguments.hook:
+                text = json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}})
+            print(text)
+        else:
+            report = {"directory": str(directory), "stores": {}, "peer_logs": sorted(p.name for p in log.glob("*.jsonl"))}
+            for store, (name, cap, _) in STORES.items():
+                history = [op for op in operations if op.get("store") == store]
+                latest = history[-1] if history else None
+                view = directory / name
+                text = render(stores[store])
+                report["stores"][name] = {
+                    "chars": len(text), "cap": cap, "entries": len(stores[store]),
+                    "last_operation": latest.get("op") if latest else None,
+                    "last_operation_at": datetime.datetime.fromtimestamp(latest["time"] / 1e9, datetime.timezone.utc).isoformat() if latest else None,
+                    "view_current": view.exists() and view.read_text(encoding="utf-8") == text,
+                }
+            try:
+                result = subprocess.run([os.environ.get("AGENT_MEMORY_SYSTEMCTL", "systemctl"), "--user", "show", "agent-memory-render.service", "agent-memory-render.path", "--property=Id,ActiveState,Result,ExecMainStatus"], capture_output=True, text=True, timeout=5)
+                report["render_units"] = {"available": result.returncode == 0, "details": result.stdout.strip() if result.returncode == 0 else result.stderr.strip()}
+            except (OSError, subprocess.TimeoutExpired) as error:
+                report["render_units"] = {"available": False, "details": str(error)}
+            home = Path.home()
+            xdg = Path(os.environ.get("XDG_CONFIG_HOME", home / ".config"))
+            configs = {
+                "codex": Path(os.environ.get("CODEX_HOME", xdg / "codex")) / "config.toml",
+                "claude-code": Path(os.environ.get("CLAUDE_CONFIG_DIR", xdg / "claude")) / "settings.json",
+                "opencode": xdg / "opencode/opencode.json",
+            }
+            report["configuration_evidence"] = {}
+            for harness, path in configs.items():
+                try:
+                    content = path.read_text(encoding="utf-8")
+                    configured = ("agent-memory" in content and "SessionStart" in content) if harness != "opencode" else all(name in content for name in ("MEMORY.md", "USER.md"))
+                    report["configuration_evidence"][harness] = {"path": str(path), "memory_reference_found": configured}
+                except OSError as error:
+                    report["configuration_evidence"][harness] = {"path": str(path), "unavailable": str(error)}
+            report["usage_evidence"] = "Operations prove writes only; audit session transcripts separately for loading and subsequent use."
+            print(json.dumps(report, indent=2))
+        return
+
     directory.mkdir(parents=True, exist_ok=True)
     with open(directory / ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         operations = read_operations(log)
         stores = replay(operations)
 
-        if arguments.command in ("show", "render"):
+        if arguments.command == "render":
             compact(log, host, operations)
             write_views(directory, stores)
-            if arguments.command == "show":
-                text = snapshot(stores)
-                if arguments.hook:
-                    text = json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}})
-                print(text)
             return
 
         entries = stores[arguments.store]

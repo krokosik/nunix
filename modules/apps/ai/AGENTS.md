@@ -34,6 +34,9 @@ Changes here use the `slop:` commit prefix.
   transcripts indexed by deja are out of scope). A SessionStart
   hook injects a snapshot into Claude Code and Codex; opencode reads the files as `instructions`. Agents edit them
   only through the `agent-memory` CLI (`_agent-memory.py`, which enforces the caps) and the `agent-memory` skill.
+  The skill is loaded by default as Claude rules, Codex developer context and opencode instructions.
+  `show` is read-only; `render` and writes regenerate views. `doctor` reports local evidence without writing.
+  Codex and Claude permit access to the memory directory; active sessions retain their original sandbox.
   Claude auto-memory and Codex memories are off; do not turn them back on.
 - `agent-trust`: `nunix.agentTrust.roots` (default `~/work`) is trusted by every harness. Activation merges
   `hasTrustDialogAccepted` per root into Claude's mutable `.claude.json` (trust covers subfolders) and appends a

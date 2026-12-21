@@ -15,12 +15,21 @@ future session, whatever the harness or machine.
 | `USER.md` | `--user` | 1375 chars | who the user is, preferences, corrections to how you work |
 
 ```sh
+agent-memory doctor                        # usage, peer logs and render health
 agent-memory show                          # current contents and usage
 agent-memory add "text"                    # append to MEMORY.md
 agent-memory --user add "text"             # append to USER.md
 agent-memory replace "unique old substring" "new text"
 agent-memory remove "unique old substring"
 ```
+
+Before finishing substantial work, consider whether you learned a durable user
+preference or correction worth saving. Save it proactively when appropriate;
+do not manufacture an entry merely to record activity.
+
+`show` reads logs without writing, locking or regenerating views. Use `render`
+to refresh instruction files. Edit stores only through the CLI; direct edits to
+Markdown views are overwritten.
 
 ## What to save
 
@@ -60,3 +69,20 @@ session where it came up, and point them to deleting that session.
 
 The snapshot in your context is frozen at session start. Changes you make now
 are written to disk at once but only appear in the snapshot of later sessions.
+
+## Verifying operation
+
+Run `agent-memory doctor` to inspect store usage, last operations, available peer
+logs and render unit health. A missing peer log does not prove a sync failure:
+a peer may not have written anything. Unavailable service status is reported
+explicitly, including when a sandbox blocks the user bus.
+
+After activating configuration changes, add a unique temporary canary through
+the CLI, start a fresh session in each harness, and verify that it can quote the
+canary and the saving rules. Remove the canary afterwards, including if a check
+fails. Hook payload checks alone do not prove a fresh harness loaded them.
+
+When auditing sessions, record separately whether a snapshot was received, the
+skill was loaded, a CLI write succeeded, and a later response applied a stored
+fact. Quote evidence and name sessions; mark missing evidence as unverified.
+Mentions of the skill or commands in documentation are not proof of use.
