@@ -25,6 +25,7 @@ in
           sops
         ];
         text = /* bash */ ''
+          export SSL_CERT_FILE="''${SSL_CERT_FILE:-${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt}"
           export NUNIX_POLICY_SECRETS=${inputs.my-secrets}
           export NUNIX_POLICY_ARGUMENTS=${
             pkgs.writeText "tailscale-policy-arguments.json" (
