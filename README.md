@@ -90,6 +90,52 @@ chmod 600 ~/.config/sops/age/keys.txt
 
 The converted private age identity is used automatically by `sops edit`.
 
+### Tailscale policy
+
+The policy lives in `nunix-secrets/tailscale/policy.nix`, as a Nix attrset.
+`just tailscale-policy-render` renders the locked `my-secrets` revision to JSON.
+Policy application is manual and independent of NixOS deployment.
+
+Create an OAuth client in the Tailscale admin console with policy-file write
+access and its required dependent scopes. See Tailscale's
+[scope reference](https://tailscale.com/docs/reference/trust-credentials).
+Using `sops edit` from the private checkout, create
+`common/tailscale-policy.yaml` with these keys:
+
+```yaml
+tailnet: YOUR_TAILNET_ID
+client_id: YOUR_OAUTH_CLIENT_ID
+client_secret: YOUR_OAUTH_CLIENT_SECRET
+```
+
+Save only the SOPS-encrypted file. The existing `common/` creation rule supplies
+the recipients. Credentials are decrypted in memory when the command runs;
+they are never evaluated by Nix or passed in command-line arguments.
+The unencrypted policy is private in Git but readable in the local Nix store.
+
+Preview edits before publishing them:
+
+```fish
+just tailscale-policy-render --secrets-dir ../nunix-secrets
+just tailscale-policy-test --secrets-dir ../nunix-secrets
+just tailscale-policy-diff --secrets-dir ../nunix-secrets
+```
+
+Commit and push the private changes, then run `nix flake update my-secrets`.
+Review the locked policy with `just tailscale-policy-diff`, validate it with
+`just tailscale-policy-test`, and explicitly apply it with
+`just tailscale-policy-apply`. Commit `flake.lock` alongside related changes.
+Apply always uses the locked revision, runs policy validation and tests first,
+and uses an ETag to reject concurrent changes in the admin console.
+To roll back, restore the previous policy in the private repo, publish and lock
+that revision, then test and apply it through the same workflow.
+
+Khonsu's access is selected by its Tailscale IPv4 address. SSH checks still
+authenticate its owner every 12 hours; the network grants restrict access to
+the phone. Its HTTP(S) grant targets osiris's reverse proxy, including QUIC.
+These rules govern tailnet traffic; public web-service access remains governed
+by the public ingress and application authentication.
+
 ### Syncthing node identity
 
 Generate a stable node identity for a host:

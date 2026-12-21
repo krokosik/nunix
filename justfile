@@ -51,6 +51,26 @@ repl host=localhost:
 dev:
     nix develop . 
 
+# Render the locked policy; pass --secrets-dir ../nunix-secrets to preview local edits.
+[group("tailscale")]
+tailscale-policy-render *args:
+    nix run .#tailscale-policy -- render {{args}}
+
+# Validate the proposed policy and its access tests without applying it.
+[group("tailscale")]
+tailscale-policy-test *args:
+    nix run .#tailscale-policy -- test {{args}}
+
+# Compare the live policy with the locked policy or a local checkout.
+[group("tailscale")]
+tailscale-policy-diff *args:
+    nix run .#tailscale-policy -- diff {{args}}
+
+# Validate and apply the locked policy, refusing concurrent live changes.
+[group("tailscale")]
+tailscale-policy-apply:
+    nix run .#tailscale-policy -- apply
+
 # Generate, publish and lock an app's OIDC credentials (no overwrites).
 [group("secrets")]
 oidc-secrets app host="osiris":
