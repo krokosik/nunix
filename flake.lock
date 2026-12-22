@@ -780,11 +780,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797940792,
-        "narHash": "sha256-PKORO1/7Xs0/PVh6YLVz65ddd9Nn62uZHTvmqpBIzvk=",
+        "lastModified": 1797947210,
+        "narHash": "sha256-BgRsVw2A+oIit0cQbSXL4Q1Pf4xTckZ7ab1uyByg9M8=",
         "ref": "refs/heads/main",
-        "rev": "11cd7aeb8ed6d1fdc7cd35559537fae7593301ee",
-        "revCount": 86,
+        "rev": "f93e94ef45fbe92f4ae77dddf918776a829599b9",
+        "revCount": 87,
         "type": "git",
         "url": "ssh://git@github-secrets/krokosik/nunix-secrets.git"
       },
