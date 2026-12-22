@@ -8,13 +8,18 @@
 # scripts and plugins, and declares their registration here, so they follow the
 # pinned herdr version.
 # Needs nunix.agentHooks, which slop imports; both come through private-common.
-{ inputs, ... }:
+{ inputs, config, ... }:
 {
   flake.modules.homeManager.herdr =
-    { lib, pkgs, ... }:
+    { lib, pkgs, osConfig, ... }:
     let
       inherit (lib.lists) singleton;
       inherit (lib.meta) getExe;
+      inherit (lib.attrsets) attrNames;
+      inherit (lib.lists) head;
+
+      workstations = attrNames config.nunix.workstations;
+      workstation = if workstations == [ ] then null else head workstations;
 
       inherit (inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}) herdr;
 
@@ -37,6 +42,15 @@
     in
     {
       home.packages = singleton herdr;
+
+      home.shellAliases = {
+        h = getExe herdr;
+        hr =
+          if workstation == null || workstation == osConfig.networking.hostName then
+            getExe herdr
+          else
+            "${getExe pkgs.openssh} -t ${config.nunix.hosts.${workstation}.user}@${config.nunix.hosts.${workstation}.tailscale.ipv4} herdr";
+      };
 
       # Claude Code gets herdr's matcher, Codex registers the hook without one.
       nunix.agentHooks.herdr.SessionStart = [
