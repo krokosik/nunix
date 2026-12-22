@@ -5,6 +5,7 @@
     let
       inherit (lib.lists) singleton;
       inherit (lib.modules) mkIf;
+      inherit (lib.meta) getExe';
     in
     {
       sops = {
@@ -73,7 +74,7 @@
             netstat = { };
             nvidia_smi = mkIf config.hardware.nvidia.enabled {
               tags.destination_bucket = "pc";
-              bin_path = "${config.hardware.nvidia.package}/bin/nvidia-smi";
+              bin_path = getExe' config.hardware.nvidia.package "nvidia-smi";
             };
           };
         };
