@@ -30,6 +30,7 @@
             flush_jitter = "0s";
             precision = "0s";
             omit_hostname = false;
+            skip_processors_after_aggregators = true;
           };
           outputs.influxdb_v2 = {
             urls = [ "http://qotex.qot.internal:8086" ];
