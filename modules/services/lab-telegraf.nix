@@ -1,11 +1,23 @@
 { ... }:
 {
   flake.modules.nixos.lab-telegraf =
-    { config, ... }:
+    { config, lib, ... }:
+    let
+      inherit (lib.lists) singleton;
+      inherit (lib.modules) mkIf;
+    in
     {
+      sops = {
+        secrets.lab_influxdb_token = { };
+
+        templates."lab-telegraf.env".content = ''
+          INFLUXDB_TOKEN=${config.sops.placeholder.lab_influxdb_token}
+        '';
+      };
+
       services.telegraf = {
         enable = true;
-        environmentFiles = [ "/run/secrets/lab-telegraf.env" ];
+        environmentFiles = singleton config.sops.templates."lab-telegraf.env".path;
         extraConfig = {
           agent = {
             interval = "10s";
@@ -59,7 +71,7 @@
               ignore_protocol_stats = true;
             };
             netstat = { };
-            nvidia_smi = {
+            nvidia_smi = mkIf config.hardware.nvidia.enabled {
               tags.destination_bucket = "pc";
               bin_path = "${config.hardware.nvidia.package}/bin/nvidia-smi";
             };

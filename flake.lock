@@ -728,11 +728,11 @@
         "systems": "systems_4"
       },
       "locked": {
-        "lastModified": 1797725542,
-        "narHash": "sha256-4E17pw8Bj8Wwe5Y0Kwit4/XZFEMj+oj3Z0IFcaZbv5c=",
+        "lastModified": 1797914558,
+        "narHash": "sha256-GfnyDbRNTTvoq4JnLSy+d3jRMTDyklHALmmctLYRoto=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "5ce15766d74ae72bdc7b019f6034398084617879",
+        "rev": "e74d995463b46319bf3099c232e768a1316e562c",
         "type": "github"
       },
       "original": {
@@ -780,11 +780,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797877112,
-        "narHash": "sha256-cNjbFya/KRtzqj4i6CsTkG+mMlXVrJzTzWcPHqCZsXo=",
+        "lastModified": 1797940792,
+        "narHash": "sha256-PKORO1/7Xs0/PVh6YLVz65ddd9Nn62uZHTvmqpBIzvk=",
         "ref": "refs/heads/main",
-        "rev": "e0a53b8cdbe3b501db640c89184cbe4cd9d7762e",
-        "revCount": 85,
+        "rev": "11cd7aeb8ed6d1fdc7cd35559537fae7593301ee",
+        "revCount": 86,
         "type": "git",
         "url": "ssh://git@github-secrets/krokosik/nunix-secrets.git"
       },

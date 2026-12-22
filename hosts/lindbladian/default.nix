@@ -13,7 +13,7 @@ in
     {
       imports = [
         nixos.computer-use
-        # nixos.lab-telegraf
+        nixos.lab-telegraf
         nixos.obsidian-calendar
         nixos.freecad
         nixos.kicad
