@@ -73,6 +73,7 @@
         jellyfin_api_key.key = "jellyfin/api_key";
         qbittorrent_password.key = "qbittorrent/password";
         seerr_api_key.key = "seerr/api_key";
+        tmdb_api_key.key = "tmdb/api_key";
         nixflix_wireguard_conf.key = "wireguard/nixflix_conf";
         opensubtitles_password.key = "opensubtitles/password";
       };
@@ -250,6 +251,7 @@
                 JellyseerrUrl = "http://${config.nixflix.seerr.connectionAddress}:${toString config.nixflix.seerr.port}";
                 ExternalJellyseerrUrl = config.mkTraefikServices.seerr.fullHostname;
                 JellyseerrApiKey._secret = config.sops.secrets.seerr_api_key.path;
+                TmdbApiKey._secret = config.sops.secrets.tmdb_api_key.path;
                 SonarrUrl = "http://${config.nixflix.sonarr.connectionAddress}:${toString config.nixflix.sonarr.settings.server.port}";
                 SonarrApiKey._secret = config.sops.secrets.sonarr_api_key.path;
                 RadarrUrl = "http://${config.nixflix.radarr.connectionAddress}:${toString config.nixflix.radarr.settings.server.port}";
