@@ -352,7 +352,8 @@
           # radarr.Sonarr.externalUrl = config.mkTraefikServices.sonarr.fullHostname;
           settings.users = {
             localLogin = false;
-            newPlexLogin = false;
+            # Despite its name, this also allows new Jellyfin Quick Connect users.
+            newPlexLogin = true;
             # Seerr Permission bitmask: REQUEST (32), like Seerr's own default.
             defaultPermissions = 32;
           };
