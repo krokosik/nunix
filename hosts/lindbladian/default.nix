@@ -13,6 +13,7 @@ in
     {
       imports = [
         nixos.computer-use
+        nixos.deslop-please
         nixos.lab-telegraf
         nixos.obsidian-calendar
         nixos.freecad

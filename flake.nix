@@ -22,6 +22,7 @@
     # Keep upstream's nixpkgs pin so packages match Numtide's binary cache.
     llm-agents.url = "github:numtide/llm-agents.nix";
     rea-flake.url = "github:Fractal-Tess/rea-flake";
+    deslop-please.url = "github:deterministic-machines/deslop-please";
 
     # Literature search over the Obsidian vault: server, client and agent skill
     litsearch = {
