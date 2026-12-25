@@ -9,15 +9,22 @@
     }:
     let
       inherit (lib.attrsets) genAttrs;
+      inherit (lib.generators) toJSON;
       inherit (lib.lists) head optionals singleton;
       inherit (lib.meta) getExe getExe';
       inherit (lib.modules) mkForce mkIf;
-      inherit (lib.strings) optionalString substring toUpper;
+      inherit (lib.strings)
+        escapeShellArg
+        optionalString
+        substring
+        toUpper
+        ;
       curlExe = getExe pkgs.curl;
       grepExe = getExe pkgs.gnugrep;
       ipExe = getExe' pkgs.iproute2 "ip";
       natpmpcExe = getExe pkgs.libnatpmp;
       oidc = config.mkAuthentik.oidcApps.jellyfin;
+      seerrOidc = config.mkAuthentik.oidcApps.seerr;
       flexibleHdProfile = {
         name = "Flexible HD";
         min_format_score = 0;
@@ -78,7 +85,48 @@
         opensubtitles_password.key = "opensubtitles/password";
       };
 
+      sops.templates."seerr-oidc.json" = {
+        owner = config.nixflix.seerr.user;
+        mode = "0400";
+        restartUnits = singleton "seerr.service";
+        content = toJSON { } {
+          main = {
+            applicationUrl = config.mkTraefikServices.seerr.fullHostname;
+            oidcLogin = true;
+            localLogin = false;
+            mediaServerLogin = false;
+            newPlexLogin = false;
+          };
+          oidc.providers = singleton {
+            slug = "authentik";
+            name = "Authentik";
+            issuerUrl = seerrOidc.issuerUrl;
+            clientId = config.sops.placeholder.${seerrOidc.credentials.clientId.secretName};
+            clientSecret = config.sops.placeholder.${seerrOidc.credentials.clientSecret.secretName};
+            scopes = "openid profile email";
+            newUserLogin = true;
+          };
+        };
+      };
+
       nixflix = {
+        # Temporary OIDC support from https://github.com/seerr-team/seerr/pull/2715.
+        seerr.package = pkgs.seerr.overrideAttrs (
+          final: old: {
+            version = "3.5.2-oidc-e92f6de";
+            src = pkgs.fetchFromGitHub {
+              owner = "michaelhthomas";
+              repo = "seerr";
+              rev = "e92f6dee4e5c6b5ce77c5b6f6fcd4fda6ea99b42";
+              hash = "sha256-WNFssbl4a+TK/5I46KxarewsLzXy2r/pdgNSxuKnH5A=";
+            };
+            pnpmDeps = old.pnpmDeps.overrideAttrs {
+              inherit (final) src version;
+              outputHash = "sha256-/Tnpnelc2EjWDrXC12NEtwk9wqlAXQpYJZ2CQ3G6z2M=";
+            };
+          }
+        );
+
         enable = true;
         mediaDir = "/srv/media";
         downloadsDir = "${config.nixflix.mediaDir}/downloads";
@@ -352,8 +400,8 @@
           # radarr.Sonarr.externalUrl = config.mkTraefikServices.sonarr.fullHostname;
           settings.users = {
             localLogin = false;
-            # Despite its name, this also allows new Jellyfin Quick Connect users.
-            newPlexLogin = true;
+            mediaServerLogin = false;
+            newPlexLogin = false;
             # Seerr Permission bitmask: REQUEST (32), like Seerr's own default.
             defaultPermissions = 32;
           };
@@ -388,9 +436,10 @@
         };
 
         recyclarr = {
-          enable = true;
+          # Temporarily disabled: sync can race Radarr startup during activation.
+          enable = false;
           cleanupUnmanagedProfiles = {
-            enable = true;
+            enable = false;
             managedProfiles = singleton flexibleHdProfile.name;
           };
           config = {
@@ -426,11 +475,12 @@
       );
 
       mkAuthentik = {
-        launcherApps.seerr = {
+        oidcApps.seerr = {
           displayName = "Seerr";
           displayGroup = "Apps";
           accessGroup = "family";
           launchUrl = config.mkTraefikServices.seerr.fullHostname;
+          redirectUris = singleton "${config.mkTraefikServices.seerr.fullHostname}/login";
         };
 
         oidcApps.jellyfin = {
@@ -502,6 +552,20 @@
 
       systemd = {
         services = {
+          seerr.preStart = /* bash */ ''
+            settings=${escapeShellArg "${config.nixflix.seerr.dataDir}/settings.json"}
+            temporary=$(${getExe' pkgs.coreutils "mktemp"} "$settings.XXXXXX")
+            trap '${getExe' pkgs.coreutils "rm"} --force "$temporary"' EXIT
+            if [ -f "$settings" ]; then
+              ${getExe pkgs.jq} --slurpfile oidc ${config.sops.templates."seerr-oidc.json".path} \
+                '. * $oidc[0]' "$settings" > "$temporary"
+            else
+              ${getExe' pkgs.coreutils "cp"} ${config.sops.templates."seerr-oidc.json".path} "$temporary"
+            fi
+            ${getExe' pkgs.coreutils "chmod"} 0600 "$temporary"
+            ${getExe' pkgs.coreutils "mv"} "$temporary" "$settings"
+          '';
+
           sonarr.unitConfig.RequiresMountsFor = singleton config.nixflix.mediaDir;
           radarr.unitConfig.RequiresMountsFor = singleton config.nixflix.mediaDir;
           jellyfin.unitConfig.RequiresMountsFor = singleton config.nixflix.mediaDir;
