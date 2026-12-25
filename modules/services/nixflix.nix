@@ -83,6 +83,8 @@
         tmdb_api_key.key = "tmdb/api_key";
         nixflix_wireguard_conf.key = "wireguard/nixflix_conf";
         opensubtitles_password.key = "opensubtitles/password";
+        subdl_api_key.key = "subdl/api_key";
+        subsource_api_key.key = "subsource/api_key";
       };
 
       sops.templates."seerr-oidc.json" = {
@@ -208,6 +210,16 @@
             metadataCountryCode = "PL";
           };
           plugins = {
+            subbuzz = {
+              enable = true;
+              config = {
+                EnableSubdlCom = true;
+                EnableSubSource = true;
+                SubdlApiKey._secret = config.sops.secrets.subdl_api_key.path;
+                SubSourceApiKey._secret = config.sops.secrets.subsource_api_key.path;
+              };
+            };
+
             "SSO-OIDC-Authentication" = {
               enable = true;
               # The provider list replaces the stored one on every apply, which clears the
@@ -311,6 +323,10 @@
           libraries =
             let
               subtitleSettings = {
+                subtitleFetcherOrder = [
+                  "subbuzz"
+                  "Open Subtitles"
+                ];
                 subtitleDownloadLanguages = [
                   "eng"
                   "pol"

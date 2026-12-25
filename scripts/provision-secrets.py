@@ -20,6 +20,7 @@ the commit, finish by hand with `git push` in the secrets repo and
 """
 
 import argparse
+import getpass
 import json
 import os
 import re
@@ -234,6 +235,21 @@ def oidc(app: str, host: str) -> None:
     publish(f"Add {app} OIDC credentials for {host}", [file])
 
 
+def subtitles(host: str) -> None:
+    file = f"{host}/secrets.yaml"
+    require_file(file)
+    data = decrypt(file)
+    providers = ("subdl", "subsource")
+    if any(lookup(data, provider, "api_key") is not None for provider in providers):
+        raise Abort("subtitle provider keys already exist; refusing to overwrite")
+    values = {provider: getpass.getpass(f"{provider} API key: ").strip() for provider in providers}
+    if not all(values.values()):
+        raise Abort("both API keys are required; nothing was written")
+    for provider, value in values.items():
+        store(file, value, provider, "api_key")
+    publish(f"Add subtitle provider keys for {host}", [file])
+
+
 def sure(host: str) -> None:
     file = f"{host}/secrets.yaml"
     require_file(file)
@@ -334,6 +350,8 @@ def main() -> None:
     oidc_parser.add_argument("host")
     sure_parser = commands.add_parser("sure", help="generate Sure application, encryption, database and OIDC secrets")
     sure_parser.add_argument("host", nargs="?", default="osiris")
+    subtitles_parser = commands.add_parser("subtitles", help="securely import SubDL and SubSource API keys")
+    subtitles_parser.add_argument("host", nargs="?", default="osiris")
     commands.add_parser("grpc-init", help="create the nix-grpc-store CA, daemon and read-only credentials")
     cert_parser = commands.add_parser("grpc-cert", help="issue a trusted host's nix-grpc-store credentials")
     cert_parser.add_argument("host")
@@ -351,6 +369,8 @@ def main() -> None:
             oidc(args.app, args.host)
         elif args.command == "sure":
             sure(args.host)
+        elif args.command == "subtitles":
+            subtitles(args.host)
         elif args.command == "hindsight":
             hindsight()
         elif args.command == "grpc-init":

@@ -76,6 +76,11 @@ tailscale-policy-apply:
 oidc-secrets app host="osiris":
     scripts/provision-secrets.py oidc {{quote(app)}} {{quote(host)}}
 
+# Securely prompt for, publish and lock SubDL and SubSource API keys.
+[group("secrets")]
+subtitle-secrets host="osiris":
+    scripts/provision-secrets.py subtitles {{quote(host)}}
+
 # Generate Sure application/encryption keys, database password and OIDC credentials.
 [group("secrets")]
 sure-secrets host="osiris":
