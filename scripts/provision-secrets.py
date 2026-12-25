@@ -234,6 +234,24 @@ def oidc(app: str, host: str) -> None:
     publish(f"Add {app} OIDC credentials for {host}", [file])
 
 
+def sure(host: str) -> None:
+    file = f"{host}/secrets.yaml"
+    require_file(file)
+    if lookup(decrypt(file), "sure") is not None:
+        raise Abort(f"Sure secrets already exist on {host}; refusing to overwrite encryption keys")
+    for key, size in (
+        ("secret_key_base", 64),
+        ("db_password", 32),
+        ("encryption_primary_key", 32),
+        ("encryption_deterministic_key", 32),
+        ("encryption_key_derivation_salt", 32),
+        ("oidc_client_id", 16),
+        ("oidc_client_secret", 32),
+    ):
+        store(file, secrets.token_hex(size), "sure", key)
+    publish(f"Add Sure credentials for {host}", [file])
+
+
 def grpc_init() -> None:
     nunix = grpc_store_inventory()
     daemon = nunix["host"]
@@ -314,6 +332,8 @@ def main() -> None:
     oidc_parser = commands.add_parser("oidc", help="generate an app's OIDC client id and secret")
     oidc_parser.add_argument("app")
     oidc_parser.add_argument("host")
+    sure_parser = commands.add_parser("sure", help="generate Sure application, encryption, database and OIDC secrets")
+    sure_parser.add_argument("host", nargs="?", default="osiris")
     commands.add_parser("grpc-init", help="create the nix-grpc-store CA, daemon and read-only credentials")
     cert_parser = commands.add_parser("grpc-cert", help="issue a trusted host's nix-grpc-store credentials")
     cert_parser.add_argument("host")
@@ -329,6 +349,8 @@ def main() -> None:
         ensure_ready(*tools)
         if args.command == "oidc":
             oidc(args.app, args.host)
+        elif args.command == "sure":
+            sure(args.host)
         elif args.command == "hindsight":
             hindsight()
         elif args.command == "grpc-init":

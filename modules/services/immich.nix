@@ -9,10 +9,16 @@
     }:
     let
       inherit (lib.lists) singleton;
-      inherit (lib.modules) mkIf;
+      inherit (lib.modules) mkDefault mkIf;
       oidc = config.mkAuthentik.oidcApps.immich;
     in
     {
+      # Immich's Unix socket client always selects database 0.
+      assertions = singleton {
+        assertion = config.mkRedisServices.immich.database == 0;
+        message = "Immich's Redis socket client requires mkRedisServices.immich.database = 0.";
+      };
+
       # ==========================================
       # IMMICH CONFIGURATION
       # ==========================================
@@ -28,7 +34,10 @@
           # Enable all devices
           accelerationDevices = null;
 
-          redis.enable = true;
+          redis = {
+            enable = false;
+            host = config.mkRedisServices.immich.socketPath;
+          };
 
           machine-learning = {
             enable = true;
@@ -75,6 +84,14 @@
         singleton config.services.immich.mediaLocation;
 
       mkPostgresServices.immich = { };
+
+      # Preserve this installation's Redis identity when adopting the shared helper.
+      mkRedis.instanceName = mkDefault "immich";
+
+      mkRedisServices.immich = {
+        database = 0;
+        consumerService = singleton "immich-server.service";
+      };
 
       mkTraefikServices.immich = {
         public = true;

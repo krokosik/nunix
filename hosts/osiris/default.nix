@@ -22,6 +22,7 @@ in
         nixos.boot
         nixos.zfs
         nixos.postgresql
+        nixos.redis
         nixos.traefik
         nixos.authentik
         nixos.authentik-flows
@@ -40,6 +41,7 @@ in
         nixos.nixflix
         nixos.psitransfer
         nixos.splitpro
+        nixos.sure
         nixos.observability-stack
         # nixos.hindsight-server
         nixos.bare-metal

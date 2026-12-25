@@ -19,6 +19,18 @@ Service modules do not repeat plumbing. They declare entries in shared helper op
   upgrades are manual (below).
 - Shared rootless Podman support provides `mkContainers.enable` and `mkContainerServices.<name>`
   for rootless Podman containers. Prefer a native NixOS module; use containers with justification.
+- Shared native Redis uses `mkRedisServices.<name>` from the `redis` aspect.
+  Assign each entry a stable, unique `database` number (default native limit: 16 databases).
+  `consumerService` lists every consuming unit and defaults to the matching OCI unit.
+- The Redis helper grants consumer units socket access, orders them after Redis and
+  restarts them with it. Native persistence defaults remain unchanged; tune the instance
+  through `services.redis.servers.<instance>`. It exposes `url`, `socketPath`,
+  `socketDirectory`, `group` and `serviceUnit`; containers mount the directory read-only and add the group through
+  `mkContainerServices.<name>.extraGroups` to retain access inside rootless Podman.
+- `mkRedis.instanceName` selects the shared native instance, defaulting to `shared`.
+  The Immich aspect supplies a compatibility default of `immich` to preserve its
+  existing socket, user and data directory; hosts do not need a compatibility override.
+  Logical databases share resources and access permissions; use them for trusted local services.
 - Other service aspects cover storage, security, backups, media, finance and
   application hosting.
 - CrowdSec is one feature, `crowdsec/`: `engine.nix` (aspect `crowdsec`, shared

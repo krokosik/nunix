@@ -76,6 +76,11 @@ tailscale-policy-apply:
 oidc-secrets app host="osiris":
     scripts/provision-secrets.py oidc {{quote(app)}} {{quote(host)}}
 
+# Generate Sure application/encryption keys, database password and OIDC credentials.
+[group("secrets")]
+sure-secrets host="osiris":
+    scripts/provision-secrets.py sure {{quote(host)}}
+
 # Generate the Hindsight DB password and API key (no overwrites).
 [group("secrets")]
 hindsight-secrets:
