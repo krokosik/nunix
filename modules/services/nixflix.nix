@@ -212,6 +212,7 @@
           plugins = {
             subbuzz = {
               enable = true;
+              package = pkgs.callPackage ./_subbuzz/package.nix { };
               config = {
                 EnableSubdlCom = true;
                 EnableSubSource = true;
