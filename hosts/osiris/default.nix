@@ -42,6 +42,7 @@ in
         nixos.psitransfer
         nixos.splitpro
         nixos.sure
+        nixos.finance-ingest
         nixos.observability-stack
         # nixos.hindsight-server
         nixos.bare-metal
