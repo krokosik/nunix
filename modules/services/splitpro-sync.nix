@@ -142,7 +142,7 @@
               "AF_INET6"
             ];
             MemoryMax = "256M";
-            RuntimeMaxSec = 600;
+            TimeoutStartSec = 600;
           };
         };
 
