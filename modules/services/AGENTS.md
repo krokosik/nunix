@@ -84,6 +84,25 @@ BibLib export rewrites `bibliography.json`/`refs.bib` there and triggers a cheap
 service is active is not queued; `--follow` re-scans until nothing changed during a pass and waits for PDFs modified
 in the last 30 s. The lock and OCR models live in `~/.cache/{lit,pdf-inspector}`, shared with manual runs.
 
+## Finance ingest (mTFI confirmations into Sure)
+
+`finance-ingest.nix`, aspect `finance-ingest`, books mBank mTFI purchase confirmations as trades in Sure. Its sources live
+outside `modules/`, in the top-level `finance-ingest/`: the Python receiver and parser, and the Email Worker in
+`worker/`. Proton auto-forwards the bank's e-mails to an Email Routing address on `email.<publicDomain>`. The
+Worker streams each raw message over mTLS to `finance-ingest.<publicDomain>/ingest` and turns the answer into
+the SMTP result: 2xx accepts, 403/413/422 bounce to Proton, anything else is a temporary failure that Proton
+retries. Nothing is stored outside Proton and Sure: no spool, no database, logs without content. The receiver
+(`finance-ingest.service`, holds the Sure API key) checks DKIM and hands each PDF to a socket-activated parser
+(`finance-ingest-parse@`, holds the PESEL, no network). Trade notes carry `mtfi-*` lines: the document number makes
+replays no-ops, and unit balances rebuild each register's opening position and detect missing confirmations.
+
+Setup: create a Sure user and API key with write access to the investment account (`sureAccount`, default
+`mTFI`), run `just finance-ingest-secrets`, `just finance-ingest-upload-cert` (commit the printed id in
+`finance-ingest/worker/wrangler.toml`), import the aspect on osiris and deploy, then `just finance-ingest-worker <verified
+address>` to forward Proton's forwarding invitation, accept it, and `just finance-ingest-worker` again. After the
+first real forward, check the logged DKIM domains against `trustedDkimDomains`. Tests: `finance-ingest/tests` (run by the
+package build), with made-up data only, because this repository is public.
+
 ## Builder registry, client and cache
 
 `builder.nix` defines `nunix.builders.<h>` (port, systems, trustedClients) and aspects:

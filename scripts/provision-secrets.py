@@ -170,7 +170,7 @@ distinguished_name = dn
 x509_extensions = ca
 prompt = no
 [dn]
-CN = nunix nix-grpc-store CA
+CN = {name}
 [ca]
 basicConstraints = critical,CA:TRUE,pathlen:0
 keyUsage = critical,keyCertSign,cRLSign
@@ -182,8 +182,8 @@ def new_key() -> str:
     return run("openssl", "genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256")
 
 
-def new_ca(ca_key: str) -> str:
-    with pipes(ca_key, CA_CONFIG) as ((key, config), fds):
+def new_ca(ca_key: str, name: str = "nunix nix-grpc-store CA") -> str:
+    with pipes(ca_key, CA_CONFIG.format(name=name)) as ((key, config), fds):
         return run("openssl", "req", "-x509", "-new", "-sha256", "-days", "3650", "-key", key, "-config", config, fds=fds)
 
 
@@ -211,11 +211,11 @@ def issue(ca_key: str, ca_cert: str, cn: str, usage: str) -> tuple[str, str]:
     return key, cert
 
 
-def write_public(name: str, content: str) -> str:
-    path = f"{CERTS}/{name}"
+def write_public(name: str, content: str, directory: str = CERTS) -> str:
+    path = f"{directory}/{name}"
     if (SECRETS / path).exists():
         raise Abort(f"{path} already exists; refusing to overwrite")
-    (SECRETS / CERTS).mkdir(exist_ok=True)
+    (SECRETS / directory).mkdir(exist_ok=True)
     (SECRETS / path).write_text(content)
     return path
 
@@ -320,6 +320,43 @@ def grpc_cert(host: str) -> None:
     publish(f"Add nix-grpc-store credentials for {host}", [file, public])
 
 
+def valid_pesel(pesel: str) -> bool:
+    if not re.fullmatch(r"\d{11}", pesel):
+        return False
+    weights = (1, 3, 7, 9, 1, 3, 7, 9, 1, 3)
+    return (10 - sum(int(d) * w for d, w in zip(pesel, weights)) % 10) % 10 == int(pesel[10])
+
+
+def finance_ingest(host: str) -> None:
+    file = f"{host}/secrets.yaml"
+    require_file(file)
+    if lookup(decrypt(file), "finance_ingest") is not None:
+        raise Abort(f"finance-ingest secrets already exist on {host}; refusing to overwrite")
+    pesel = getpass.getpass("PESEL (the confirmations' PDF password): ").strip()
+    if not valid_pesel(pesel):
+        raise Abort("not a valid PESEL; nothing was written")
+    api_key = getpass.getpass("Sure API key (read/write, for the ingest user): ").strip()
+    if not api_key:
+        raise Abort("the Sure API key is required; nothing was written")
+
+    # The Worker presents this certificate; osiris trusts only this CA.
+    ca_key = new_key()
+    ca_cert = new_ca(ca_key, "nunix finance-ingest CA")
+    worker_key, worker_cert = issue(ca_key, ca_cert, "finance-ingest-worker", "extendedKeyUsage = clientAuth")
+
+    public = [
+        write_public("ca.crt", ca_cert, "finance-ingest"),
+        write_public("worker.crt", worker_cert, "finance-ingest"),
+    ]
+    store(file, pesel, "finance_ingest", "pesel")
+    store(file, api_key, "finance_ingest", "sure_api_key")
+    # Never declared as sops secrets on the host: only `just finance-ingest-upload-cert` reads the
+    # worker key, and the CA key only signs a replacement certificate.
+    store(file, worker_key, "finance_ingest", "worker_key")
+    store(file, ca_key, "finance_ingest", "ca_key")
+    publish(f"Add finance-ingest credentials for {host}", [file, *public])
+
+
 def hindsight() -> None:
     nunix = hindsight_inventory()
     # Share the database password between the API and database hosts.
@@ -356,6 +393,10 @@ def main() -> None:
     cert_parser = commands.add_parser("grpc-cert", help="issue a trusted host's nix-grpc-store credentials")
     cert_parser.add_argument("host")
     commands.add_parser("hindsight", help="generate the Hindsight database password and API key")
+    finance_parser = commands.add_parser(
+        "finance-ingest", help="import the PESEL and Sure API key and create the Worker's mTLS certificate"
+    )
+    finance_parser.add_argument("host", nargs="?", default="osiris")
     args = parser.parse_args()
 
     try:
@@ -363,7 +404,7 @@ def main() -> None:
             if hasattr(args, name) and not NAME.fullmatch(getattr(args, name)):
                 raise Abort("names must be non-empty and contain only letters, numbers, hyphens and underscores")
         # Only certificate issuance needs openssl
-        tools = ("openssl",) if args.command.startswith("grpc") else ()
+        tools = ("openssl",) if args.command.startswith("grpc") or args.command == "finance-ingest" else ()
         ensure_ready(*tools)
         if args.command == "oidc":
             oidc(args.app, args.host)
@@ -373,6 +414,8 @@ def main() -> None:
             subtitles(args.host)
         elif args.command == "hindsight":
             hindsight()
+        elif args.command == "finance-ingest":
+            finance_ingest(args.host)
         elif args.command == "grpc-init":
             grpc_init()
         else:

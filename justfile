@@ -91,6 +91,32 @@ sure-secrets host="osiris":
 hindsight-secrets:
     scripts/provision-secrets.py hindsight
 
+# Import the PESEL and Sure API key and create the Email Worker's mTLS certificate (no overwrites).
+[group("secrets")]
+finance-ingest-secrets host="osiris":
+    scripts/provision-secrets.py finance-ingest {{quote(host)}}
+
+# Upload the Email Worker's client certificate to Cloudflare; put the printed id into finance-ingest/worker/wrangler.toml.
+[group("finance")]
+finance-ingest-upload-cert host="osiris":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    secrets=../nunix-secrets
+    nix shell nixpkgs#wrangler nixpkgs#sops --command bash -c 'wrangler mtls-certificate upload \
+      --name finance-ingest --cert "$1/finance-ingest/worker.crt" \
+      --key <(sops decrypt --extract "[\"finance_ingest\"][\"worker_key\"]" "$1/$2/secrets.yaml")' \
+      _ "$secrets" {{quote(host)}}
+
+# Deploy the Email Worker. Pass a verified destination address once to forward Proton's invitation there.
+[group("finance")]
+finance-ingest-worker setup="" host="osiris":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    url=$(nix eval --raw ".#nixosConfigurations.{{host}}.config.mkTraefikServices.finance-ingest.fullHostname")
+    args=(--config finance-ingest/worker/wrangler.toml --var "INGEST_URL:$url/ingest")
+    if [ -n {{quote(setup)}} ]; then args+=(--var "SETUP_FORWARD_TO:"{{quote(setup)}}); fi
+    nix shell nixpkgs#wrangler --command wrangler deploy "${args[@]}"
+
 # Create the nix-grpc-store CA, the daemon's credentials and the shared read-only credentials (no overwrites).
 [group("secrets")]
 grpc-store-init:

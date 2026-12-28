@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "finance-ingest"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["pypdf", "dkimpy", "dnspython"]
+
+[project.scripts]
+finance-ingest-server = "finance_ingest.server:main"
+finance-ingest-parse = "finance_ingest.parser:main"
+
+[tool.setuptools]
+packages = ["finance_ingest"]
