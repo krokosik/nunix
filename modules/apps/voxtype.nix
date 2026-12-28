@@ -114,7 +114,10 @@ in
             package = if osConfig.hardware.graphics.enable then pkgs.voxtype-vulkan else pkgs.voxtype;
             model.name = if osConfig.hardware.nvidia.enabled then "large-v3-turbo" else "medium";
             service.enable = true;
-            inherit settings;
+            settings = recursiveUpdate settings {
+              # As a fallback, load the model when recording starts and free it afterwards.
+              whisper.on_demand_loading = remote;
+            };
           };
 
           # The probe picks which daemon runs: the remote one while the server is healthy, the local one otherwise.
