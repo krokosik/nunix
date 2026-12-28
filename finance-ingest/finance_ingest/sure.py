@@ -10,6 +10,10 @@ from collections.abc import Iterator
 class SureUnavailable(RuntimeError):
     """Sure did not accept a request. The caller retries the whole message later."""
 
+    def __init__(self, message: str, status: int | None = None):
+        super().__init__(message)
+        self.status = status
+
 
 class Sure:
     def __init__(self, base_url: str, api_key: str, timeout: float = 30):
@@ -20,7 +24,7 @@ class Sure:
     def _request(self, method: str, path: str, body: dict | None = None, query: dict | None = None) -> dict:
         url = f"{self.base_url}/api/v1/{path}"
         if query:
-            url += "?" + urllib.parse.urlencode(query)
+            url += "?" + urllib.parse.urlencode(query, doseq=True)
         request = urllib.request.Request(
             url,
             method=method,
@@ -36,7 +40,7 @@ class Sure:
                 payload = response.read()
         except urllib.error.HTTPError as error:
             # The response body may echo submitted values, so only the status is kept.
-            raise SureUnavailable(f"{method} {path.split('/')[0]}: HTTP {error.code}") from None
+            raise SureUnavailable(f"{method} {path.split('/')[0]}: HTTP {error.code}", error.code) from None
         except (urllib.error.URLError, TimeoutError) as error:
             raise SureUnavailable(f"{method} {path.split('/')[0]}: {error.__class__.__name__}") from None
         return json.loads(payload) if payload else {}
@@ -70,3 +74,40 @@ class Sure:
 
     def add_prices(self, security_id: str, prices: list[dict]) -> None:
         self._request("POST", "security_prices", {"security_id": security_id, "prices": prices})
+
+    def accounts(self) -> list[dict]:
+        return list(self._paginate("accounts", "accounts", {}))
+
+    def categories(self) -> list[dict]:
+        return list(self._paginate("categories", "categories", {}))
+
+    def tags(self) -> list[dict]:
+        return self._request("GET", "tags")
+
+    def create_tag(self, name: str) -> dict:
+        return self._request("POST", "tags", {"tag": {"name": name}})
+
+    def transactions(self, account_ids: list[str], **query) -> list[dict]:
+        """Every transaction of these accounts, split parents and their children alike."""
+        return list(self._paginate("transactions", "transactions", {"account_ids[]": account_ids, **query}))
+
+    def create_transaction(self, **transaction) -> dict:
+        return self._request("POST", "transactions", {"transaction": transaction})
+
+    def update_transaction(self, transaction_id: str, **transaction) -> dict:
+        return self._request("PATCH", f"transactions/{transaction_id}", {"transaction": transaction})
+
+    def delete_transaction(self, transaction_id: str) -> None:
+        self._request("DELETE", f"transactions/{transaction_id}")
+
+    def split(self, transaction_id: str) -> dict:
+        return self._request("GET", f"transactions/{transaction_id}/split")
+
+    def create_split(self, transaction_id: str, parts: list[dict]) -> dict:
+        return self._request("POST", f"transactions/{transaction_id}/split", {"split": {"splits": parts}})
+
+    def update_split(self, transaction_id: str, parts: list[dict]) -> dict:
+        return self._request("PATCH", f"transactions/{transaction_id}/split", {"split": {"splits": parts}})
+
+    def delete_split(self, transaction_id: str) -> None:
+        self._request("DELETE", f"transactions/{transaction_id}/split")

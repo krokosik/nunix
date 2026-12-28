@@ -11,6 +11,7 @@ dependencies = ["aiosmtpd", "pypdf", "dkimpy", "dnspython"]
 [project.scripts]
 finance-ingest-server = "finance_ingest.server:main"
 finance-ingest-parse = "finance_ingest.parser:main"
+splitpro-sync = "finance_ingest.splitsync:main"
 
 [tool.setuptools]
 packages = ["finance_ingest"]
