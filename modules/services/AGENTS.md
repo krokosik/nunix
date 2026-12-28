@@ -33,7 +33,7 @@ Service modules do not repeat plumbing. They declare entries in shared helper op
   The Immich aspect supplies a compatibility default of `immich` to preserve its
   existing socket, user and data directory; hosts do not need a compatibility override.
   Logical databases share resources and access permissions; use them for trusted local services.
-- Other service aspects cover storage, security, backups, media, finance and
+- Other service aspects cover storage, security, backups, media, finance (`finance-ingest`, `splitpro-sync`) and
   application hosting.
 - CrowdSec is one feature, `crowdsec/`: `engine.nix` (aspect `crowdsec`, shared
   engine, firewall bouncer, metrics), `lapi.nix` (`crowdsec-lapi`, the central
@@ -105,6 +105,25 @@ A/AAAA records, never a CNAME); OCI must allow inbound TCP/25 to anubis. Deploy 
 Proton forwarding destination, accept the confirmation e-mail, then filter the bank's e-mails to it. After the first
 real forward, check the logged DKIM domains against `trustedDkimDomains`. Tests: `finance-ingest/tests` (run by the
 package build), with made-up data only, because this repository is public.
+
+## SplitPro sync (shared expenses into Sure)
+
+`splitpro-sync.nix`, aspect `splitpro-sync`, runs `splitpro-sync` from the same package (`splitsync.py`) hourly as a
+oneshot with only localhost network. It reads every expense through SplitPro's API and keeps one manual Sure account
+per currency (`accountPrefix`: "SplitPro" in PLN, "SplitPro EUR", …) equal to my balance with friends. A friend's
+payment books my share there as spending; my payment books the lent part there, excluded, and splits the matching
+bank transaction (same amount and currency, within `matchDays`) into my share and an excluded lent part.
+Settlements and currency conversions are excluded on both sides. Sure cannot create an excluded transaction, so the
+sync splits such an entry into one excluded part. Sure is the only state: entries have the expense id as
+`external_id`, and they and the bank transactions carry `ref:splitpro:<id> <fingerprint>` notes lines, so edits and
+deletions are mirrored. Payments still without a bank transaction after `unmatchedAfterDays`, or in a currency
+without a bank account, get the `splitpro-unmatched` tag. Expenses before `since` add up to one opening balance
+entry per currency. Each run compares the accounts with SplitPro's sums and logs `mismatch:` (alert
+`SplitProSyncMismatch`); a failed run fails the unit.
+
+Setup: create the "SplitPro" accounts in Sure (manual cash accounts, balance 0) and a SplitPro API key, then run
+`just splitpro-sync-secrets`. The sync reuses finance-ingest's Sure API key, so that key's user must be able to
+write to the bank and SplitPro accounts.
 
 ## Builder registry, client and cache
 
