@@ -96,3 +96,20 @@ def test_unsigned_message_bounces(smtp):
     with pytest.raises(smtplib.SMTPDataError) as bounced:
         smtp.sendmail("a@example.com", [RECIPIENT], _message_with_pdf("a.pdf").as_bytes())
     assert bounced.value.smtp_code == 550
+
+
+def test_setup_mode_logs_only_provider_links(monkeypatch, caplog):
+    monkeypatch.setattr(server, "verified_dkim_domains", lambda raw: {"proton.me"})
+    message = EmailMessage()
+    message.set_content("Accept: https://account.proton.me/forward/abc?x=1&y=2 or https://evil.example/forward")
+    message.add_alternative('<a href="https://account.proton.me/forward/abc?x=1&amp;y=2">Accept</a>', subtype="html")
+    config = CONFIG | {"setupDkimDomains": ["proton.me"]}
+    with caplog.at_level("INFO", logger="finance-ingest"):
+        assert server.Ingest(config, sure=None).reply(message.as_bytes()) == server.ACCEPTED
+    logged = [r.getMessage() for r in caplog.records if "link from" in r.getMessage()]
+    assert logged == ["setup: link from ['proton.me']: https://account.proton.me/forward/abc?x=1&y=2"]
+
+
+def test_provider_mail_is_rejected_without_setup_mode(monkeypatch):
+    monkeypatch.setattr(server, "verified_dkim_domains", lambda raw: {"proton.me"})
+    assert server.Ingest(CONFIG, sure=None).reply(_message_with_pdf("a.pdf").as_bytes()).startswith("550 5.7.1")

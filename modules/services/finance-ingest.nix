@@ -85,6 +85,17 @@
           '';
         };
 
+        setupDkimDomains = mkOption {
+          type = listOf nonEmptyStr;
+          default = [ ];
+          example = [ "proton.me" ];
+          description = ''
+            Setup only, keep empty otherwise. Messages signed by these domains are not booked:
+            their https links to the same domains go to the journal (`setup:` lines) and the
+            message is accepted. Set it to read the forwarding provider's confirmation link.
+          '';
+        };
+
         allowedSources = mkOption {
           type = listOf str;
           default = [ ];
@@ -175,6 +186,7 @@
                 port
                 sureUrl
                 sureAccount
+                setupDkimDomains
                 trustedDkimDomains
                 ;
               parserSocket = socket;

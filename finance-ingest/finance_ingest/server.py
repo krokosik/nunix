@@ -15,9 +15,11 @@ to disk. Logs carry outcomes and counts, never content or addresses.
 import asyncio
 import email
 import email.policy
+import html
 import json
 import logging
 import os
+import re
 import socket
 import ssl
 import threading
@@ -71,6 +73,23 @@ def is_trusted(domains: set[str], trusted: list[str]) -> bool:
     return any(d == t or d.endswith("." + t) for d in domains for t in trusted)
 
 
+LINK = re.compile(r"""https://[^\s"'<>]+""")
+
+
+def links_to(raw: bytes, domains: list[str]) -> list[str]:
+    """The https links to these domains or their subdomains in the message's text parts."""
+    message = email.message_from_bytes(raw, policy=email.policy.default)
+    links = []
+    for part in message.walk():
+        if part.get_content_maintype() != "text":
+            continue
+        for link in LINK.findall(html.unescape(part.get_content())):
+            host = link.removeprefix("https://").split("/", 1)[0].split(":", 1)[0].lower()
+            if is_trusted({host}, domains) and link not in links:
+                links.append(link)
+    return links
+
+
 def pdf_attachments(raw: bytes) -> list[bytes]:
     message = email.message_from_bytes(raw, policy=email.policy.default)
     documents = []
@@ -110,6 +129,14 @@ class Ingest:
 
     def handle(self, raw: bytes) -> dict:
         domains = verified_dkim_domains(raw)
+        # Setup only: the forwarding provider's confirmation e-mail. Log its links, book nothing.
+        setup = self.config.get("setupDkimDomains", [])
+        if setup and is_trusted(domains, setup):
+            links = links_to(raw, setup)
+            for link in links:
+                log.info("setup: link from %s: %s", sorted(domains), link)
+            log.info("setup: accepted a message with %d link(s)", len(links))
+            return {"setup": len(links)}
         if not is_trusted(domains, self.config["trustedDkimDomains"]):
             log.info("rejected: no trusted DKIM signature (verified: %s)", sorted(domains) or "none")
             raise not_authenticated()
