@@ -119,12 +119,6 @@ in
       services.finance-ingest = {
         port = ingress.origin.osiris.tcpForwards.smtp.originPort;
         allowedSources = singleton ingress.tunnel.edgeIPv4;
-        # TODO: remove once Proton's forwarding confirmation is accepted.
-        setupDkimDomains = [
-          "proton.me"
-          "protonmail.ch"
-          "protonmail.com"
-        ];
       };
 
       system.stateVersion = "26.05";
