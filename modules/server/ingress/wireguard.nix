@@ -4,12 +4,19 @@
 # reads the other end's entry for its key and address.
 { config, lib, ... }:
 let
-  inherit (lib.attrsets) attrNames attrValues mapAttrs;
+  inherit (lib.attrsets)
+    attrNames
+    attrValues
+    mapAttrs
+    mapAttrsToList
+    ;
   inherit (lib.lists) head length singleton;
   inherit (lib.modules) mkIf mkMerge;
   inherit (lib.options) mkOption;
+  inherit (lib.strings) concatStrings;
   inherit (lib.types)
     attrsOf
+    port
     raw
     str
     submodule
@@ -107,7 +114,32 @@ in
 
     origin = mkOption {
       type = attrsOf (submodule {
-        options = { inherit publicKey; };
+        options = {
+          inherit publicKey;
+          tcpForwards = mkOption {
+            type = attrsOf (submodule {
+              options = {
+                port = mkOption {
+                  type = port;
+                  description = "Public TCP port on the edge.";
+                };
+                originPort = mkOption {
+                  type = port;
+                  description = "Port on the origin's tunnel address; the service must accept PROXY protocol v2.";
+                };
+              };
+            });
+            default = { };
+            example.smtp = {
+              port = 25;
+              originPort = 2525;
+            };
+            description = ''
+              Extra public TCP ports the edge's HAProxy passes to the origin, besides 80 and 443.
+              The geoip filter does not cover them.
+            '';
+          };
+        };
       });
       default = { };
       description = "The ingress origin host, by inventory name. It gets the ingress-origin aspect.";
@@ -234,6 +266,11 @@ in
 
             extraInputRules = /* nftables */ ''
               iifname "${tunnel.interface}" ip saddr ${tunnel.edgeIPv4} ip daddr ${tunnel.originIPv4} tcp dport { 80, 443 } accept
+              ${concatStrings (
+                mapAttrsToList (_: forward: ''
+                  iifname "${tunnel.interface}" ip saddr ${tunnel.edgeIPv4} ip daddr ${tunnel.originIPv4} tcp dport ${toString forward.originPort} accept
+                '') origin.tcpForwards
+              )}
               iifname "${tunnel.interface}" ip daddr ${tunnel.originIPv4} udp dport 443 accept
               iifname "${tunnel.interface}" ip6 daddr ${tunnel.originIPv6} udp dport 443 accept
             '';

@@ -1,6 +1,10 @@
-{ config, ... }:
+{ config, lib, ... }:
 let
+  inherit (lib.attrsets) attrValues mapAttrsToList;
+  inherit (lib.lists) head;
+  inherit (lib.strings) concatStrings;
   inherit (config.nunix.ingress) tunnel;
+  inherit (head (attrValues config.nunix.ingress.origin)) tcpForwards;
 in
 {
   # The edge side of the public ingress: HAProxy accepts public TCP on 80/443
@@ -72,6 +76,26 @@ in
               balance roundrobin
               server localserver ${tunnel.originIPv4}:443 check send-proxy-v2
 
+            ${concatStrings (
+              mapAttrsToList (name: forward: /* haproxy */ ''
+                # --- ${name} (Port ${toString forward.port}) ---
+                frontend ${name}-frontend
+                  bind *:${toString forward.port}
+                  bind [::]:${toString forward.port} v6only
+                  option tcplog
+                  timeout client 5m
+                  default_backend ${name}-backend
+
+                  stick-table type ipv6 size 100k expire 10m store conn_cur,conn_rate(60s)
+                  tcp-request connection track-sc0 src
+                  tcp-request connection reject if { sc0_conn_cur gt 5 } || { sc0_conn_rate gt 30 }
+
+                backend ${name}-backend
+                  timeout server 5m
+                  server origin ${tunnel.originIPv4}:${toString forward.originPort} send-proxy-v2
+
+              '') tcpForwards
+            )}
             # METRICS
             frontend metrics
               bind 127.0.0.1:8404
@@ -91,7 +115,8 @@ in
         networking.firewall.allowedTCPPorts = [
           80
           443
-        ];
+        ]
+        ++ mapAttrsToList (_: forward: forward.port) tcpForwards;
       }
 
       # Feed HAProxy's connection log to CrowdSec when the host runs it.

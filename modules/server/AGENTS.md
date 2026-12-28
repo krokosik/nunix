@@ -32,7 +32,9 @@ shared tunnel module: the edge adds forwarding and QUIC DNAT on its uplink, the
 origin the firewall rules, reply routing and Traefik's PROXY-protocol trust for
 the edge. `ingress/edge-proxy.nix` adds HAProxy to `ingress-edge` (PROXY
 protocol to the origin, connection limits, metrics) and feeds its log to
-CrowdSec when the host runs it.
+CrowdSec when the host runs it. `nunix.ingress.origin.<h>.tcpForwards.<name> = { port; originPort; }` adds a
+HAProxy TCP frontend on the edge for another public port (SMTP for finance-ingest), with its own connection limits,
+and opens `originPort` on the origin to the edge's tunnel address only. The service there must accept PROXY v2.
 
 | Setting | Anubis (edge) | Osiris (origin) |
 | --- | --- | --- |
