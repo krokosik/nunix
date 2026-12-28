@@ -548,6 +548,8 @@
           public = true;
           port = config.nixflix.jellyfin.network.publicHttpPort;
           chain = singleton "chain-no-auth";
+          # The Tizen 4.0 TV's web engine has no TLS 1.3
+          tlsOptions = "tls12-compat";
         };
         seerr = {
           public = true;

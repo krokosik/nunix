@@ -6,8 +6,10 @@ Homelab and fleet services. Most run on osiris; some are fleet infrastructure.
 
 Service modules do not repeat plumbing. They declare entries in shared helper options:
 
-- Traefik routing uses `mkTraefikServices.<name>` with `port`, `host`, `subdomain`, `public`, `chain`
-  and read-only `fullHostname`. Each entry yields a router and service at
+- Traefik routing uses `mkTraefikServices.<name>` with `port`, `host`, `subdomain`, `public`, `chain`,
+  `tlsOptions` (a named `tls.options` entry, e.g. for client certificates) and read-only `fullHostname`.
+  Every other router gets the `default` options in `traefik/_rules/tls-opts.nix`: TLS 1.3, post-quantum hybrid curves
+  and `sniStrict`. `tls12-compat` keeps TLS 1.2 for routes old clients must reach (Jellyfin). Each entry yields a router and service at
   `https://<subdomain>.<publicDomain|privateDomain>`. Middleware chains are in `traefik/_rules/` (helpers, not aspects).
   `mkAllowlistChain` defines IP allowlists.
 - Authentik integration uses `mkAuthentik.{oidcApps,forwardAuthApps,launcherApps,extraBlueprints}`.

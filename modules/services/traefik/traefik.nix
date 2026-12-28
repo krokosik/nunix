@@ -13,6 +13,7 @@
         mapAttrs'
         mapAttrsToList
         nameValuePair
+        optionalAttrs
         ;
       inherit (lib.lists)
         any
@@ -27,6 +28,7 @@
         attrsOf
         bool
         listOf
+        nullOr
         port
         str
         submodule
@@ -97,6 +99,14 @@
                     Whether CrowdSec AppSec serves its bot-detection challenge to browsers on this
                     route. Requires the CrowdSec bouncer in the chain. Leave false for routes used
                     by API or app clients, which cannot solve the challenge.
+                  '';
+                };
+                tlsOptions = mkOption {
+                  type = nullOr str;
+                  default = null;
+                  description = ''
+                    Name of a `tls.options` entry for this router, for example one that requires
+                    client certificates. Null keeps the entry point's defaults.
                   '';
                 };
                 fullHostname = mkOption {
@@ -266,14 +276,22 @@
               ) config.mkTraefikServices;
 
               routers =
-                (mapAttrs (name: svc: {
-                  rule = "Host(`${svc.subdomain}.${
-                    if svc.public then config.constants.publicDomain else config.constants.privateDomain
-                  }`)";
-                  entryPoints = singleton "websecure";
-                  service = "${name}-svc";
-                  middlewares = svc.chain;
-                }) config.mkTraefikServices)
+                (mapAttrs (
+                  name: svc:
+                  {
+                    rule = "Host(`${svc.subdomain}.${
+                      if svc.public then config.constants.publicDomain else config.constants.privateDomain
+                    }`)";
+                    entryPoints = singleton "websecure";
+                    service = "${name}-svc";
+                    middlewares = svc.chain;
+                  }
+                  // optionalAttrs (svc.tlsOptions != null) {
+                    tls = cfg.staticConfigOptions.entryPoints.websecure.http.tls // {
+                      options = svc.tlsOptions;
+                    };
+                  }
+                ) config.mkTraefikServices)
                 // {
                   traefik-dashboard = {
                     rule = "Host(`traefik.${config.constants.privateDomain}`)";
