@@ -1,0 +1,33 @@
+Subject: [PATCH] mtd: spi-nor: do not read the status register on resume
+
+Commit b7b63475903c ("mtd: spi-nor: Create a local SR cache") fills a cache
+that only debugfs uses. It is meant to happen once during early init, but the
+call is in spi_nor_init(), which spi_nor_resume() also runs.
+
+On the Surface Pro 8 the Intel SPI controller stays busy after a UEFI variable
+write until reboot. The read then polls for the full 5 second timeout on each
+resume, with user space frozen. Fill the cache in spi_nor_scan() instead.
+
+--- a/drivers/mtd/spi-nor/core.c
++++ b/drivers/mtd/spi-nor/core.c
+@@ -3329,7 +3329,6 @@
+ 	 * protection bits are volatile. The latter is indicated by
+ 	 * SNOR_F_SWP_IS_VOLATILE.
+ 	 */
+-	spi_nor_cache_sr_lock_bits(nor, NULL);
+ 	if (IS_ENABLED(CONFIG_MTD_SPI_NOR_SWP_DISABLE) ||
+ 	    (IS_ENABLED(CONFIG_MTD_SPI_NOR_SWP_DISABLE_ON_VOLATILE) &&
+ 	     nor->flags & SNOR_F_SWP_IS_VOLATILE)) {
+@@ -3691,6 +3690,12 @@
+ 	if (ret)
+ 		return ret;
+ 
++	/*
++	 * Only debugfs uses this cache, so fill it once here. spi_nor_init() also
++	 * runs on resume, where a busy controller stalls the read for 5 seconds.
++	 */
++	spi_nor_cache_sr_lock_bits(nor, NULL);
++
+ 	/* Send all the required SPI flash commands to initialize device */
+ 	ret = spi_nor_init(nor);
+ 	if (ret)

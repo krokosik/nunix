@@ -50,6 +50,12 @@
 
         # Capture firmware-enforced CPU limits during the first minute after boot.
         kernelModules = singleton "msr";
+
+        # Avoid a 5 second stall on each resume after a UEFI variable write.
+        kernelPatches = singleton {
+          name = "spi-nor-no-status-read-on-resume";
+          patch = ./_patches/spi-nor-no-status-read-on-resume.patch;
+        };
       };
 
       # FIRMWARE AND TOOLS
