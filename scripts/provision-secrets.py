@@ -362,6 +362,18 @@ def finance_ingest_address(host: str, domain: str) -> None:
     print(f"Forward the confirmations to {recipient}")
 
 
+def splitpro_sync(host: str) -> None:
+    file = f"{host}/secrets.yaml"
+    require_file(file)
+    if lookup(decrypt(file), "splitpro_sync") is not None:
+        raise Abort(f"splitpro-sync secrets already exist on {host}; refusing to overwrite")
+    splitpro_key = getpass.getpass("SplitPro API key (spro_…): ").strip()
+    if not splitpro_key.startswith("spro_"):
+        raise Abort("not a SplitPro API key; nothing was written")
+    store(file, splitpro_key, "splitpro_sync", "splitpro_api_key")
+    publish(f"Add splitpro-sync credentials for {host}", [file])
+
+
 def hindsight() -> None:
     nunix = hindsight_inventory()
     # Share the database password between the API and database hosts.
@@ -408,6 +420,8 @@ def main() -> None:
     )
     address_parser.add_argument("domain", help="domain of the recipient address")
     address_parser.add_argument("host", nargs="?", default="osiris")
+    splitpro_parser = commands.add_parser("splitpro-sync", help="import the SplitPro API key of the sync")
+    splitpro_parser.add_argument("host", nargs="?", default="osiris")
     args = parser.parse_args()
 
     try:
@@ -429,6 +443,8 @@ def main() -> None:
             finance_ingest(args.host, args.domain)
         elif args.command == "finance-ingest-address":
             finance_ingest_address(args.host, args.domain)
+        elif args.command == "splitpro-sync":
+            splitpro_sync(args.host)
         elif args.command == "grpc-init":
             grpc_init()
         else:

@@ -101,6 +101,11 @@ finance-ingest-secrets host="osiris":
 finance-ingest-address host="osiris":
     scripts/provision-secrets.py finance-ingest-address "$(nix eval --raw .#nixosConfigurations.{{host}}.config.services.finance-ingest.domain)" {{quote(host)}}
 
+# Import the SplitPro API key of the SplitPro sync (no overwrites).
+[group("secrets")]
+splitpro-sync-secrets host="osiris":
+    scripts/provision-secrets.py splitpro-sync {{quote(host)}}
+
 # Create the nix-grpc-store CA, the daemon's credentials and the shared read-only credentials (no overwrites).
 [group("secrets")]
 grpc-store-init:
