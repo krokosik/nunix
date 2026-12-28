@@ -105,6 +105,10 @@ in
           '';
         };
 
+        # The upstream unit reads /etc/haproxy.cfg and never changes with it, so a
+        # deploy would keep the old config. Reload gracefully (USR2) when it changes.
+        systemd.services.haproxy.reloadTriggers = singleton config.environment.etc."haproxy.cfg".source;
+
         mkObservabilityServices.haproxy = {
           units = singleton "haproxy.service";
           metrics.url = "http://127.0.0.1:8404/metrics";
