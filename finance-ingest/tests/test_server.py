@@ -1,14 +1,19 @@
+import smtplib
+import socket
 from email.message import EmailMessage
-from http import HTTPStatus
 
 import pytest
+from aiosmtpd.controller import Controller
 
 from finance_ingest import mtfi, server
+
+RECIPIENT = "ingest-0000@example.org"
 
 
 def _message_with_pdf(name: str) -> EmailMessage:
     message = EmailMessage()
     message["From"] = "sender@example.com"
+    message["To"] = RECIPIENT
     message["Subject"] = "Potwierdzenie"
     message.set_content("body")
     message.add_attachment(b"%PDF-1.4 fake", maintype="application", subtype="pdf", filename=name)
@@ -40,13 +45,54 @@ def test_unsigned_message_has_no_verified_domains():
     assert server.verified_dkim_domains(_message_with_pdf("a.pdf").as_bytes()) == set()
 
 
+CONFIG = {"trustedDkimDomains": ["mbank.pl"], "parserSocket": "/nonexistent", "sureAccount": "mTFI"}
+
+
 def test_oversized_pdf_is_rejected_before_parsing(monkeypatch):
     monkeypatch.setattr(server, "verified_dkim_domains", lambda raw: {"mbank.pl"})
     message = EmailMessage()
     message.set_content("body")
     big = b"%PDF" + b"0" * mtfi.MAX_PDF_BYTES
     message.add_attachment(big, maintype="application", subtype="pdf", filename="a.pdf")
-    config = {"trustedDkimDomains": ["mbank.pl"], "parserSocket": "/nonexistent", "sureAccount": "mTFI"}
-    with pytest.raises(server.Rejected) as rejected:
-        server.Ingest(config, sure=None).handle(message.as_bytes())
-    assert rejected.value.status == HTTPStatus.REQUEST_ENTITY_TOO_LARGE
+    assert server.Ingest(CONFIG, sure=None).reply(message.as_bytes()).startswith("552 ")
+
+
+def test_unreachable_parser_is_deferred(monkeypatch):
+    monkeypatch.setattr(server, "verified_dkim_domains", lambda raw: {"mbank.pl"})
+    assert server.Ingest(CONFIG, sure=None).reply(_message_with_pdf("a.pdf").as_bytes()) == server.DEFERRED
+
+
+@pytest.fixture
+def smtp():
+    """A plaintext listener on localhost with the production hooks."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    handler = server.Handler(server.Ingest(CONFIG, sure=None), RECIPIENT)
+    controller = Controller(handler, hostname="127.0.0.1", port=port)
+    controller.factory = server.smtp_factory(handler, {"hostname": "test"}, None)
+    controller.start()
+    try:
+        with smtplib.SMTP("127.0.0.1", port) as client:
+            yield client
+    finally:
+        controller.stop()
+
+
+def test_unknown_recipient_is_refused(smtp):
+    with pytest.raises(smtplib.SMTPRecipientsRefused) as refused:
+        smtp.sendmail("a@example.com", ["other@example.org"], b"Subject: x\r\n\r\nbody\r\n")
+    assert refused.value.recipients["other@example.org"][0] == 550
+
+
+def test_second_recipient_is_refused(smtp):
+    smtp.ehlo()
+    smtp.mail("a@example.com")
+    assert smtp.rcpt(RECIPIENT)[0] == 250
+    assert smtp.rcpt(RECIPIENT)[0] == 452
+
+
+def test_unsigned_message_bounces(smtp):
+    with pytest.raises(smtplib.SMTPDataError) as bounced:
+        smtp.sendmail("a@example.com", [RECIPIENT], _message_with_pdf("a.pdf").as_bytes())
+    assert bounced.value.smtp_code == 550

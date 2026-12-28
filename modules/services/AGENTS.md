@@ -86,21 +86,24 @@ in the last 30 s. The lock and OCR models live in `~/.cache/{lit,pdf-inspector}`
 
 ## Finance ingest (mTFI confirmations into Sure)
 
-`finance-ingest.nix`, aspect `finance-ingest`, books mBank mTFI purchase confirmations as trades in Sure. Its sources live
-outside `modules/`, in the top-level `finance-ingest/`: the Python receiver and parser, and the Email Worker in
-`worker/`. Proton auto-forwards the bank's e-mails to an Email Routing address on `email.<publicDomain>`. The
-Worker streams each raw message over mTLS to `finance-ingest.<publicDomain>/ingest` and turns the answer into
-the SMTP result: 2xx accepts, 403/413/422 bounce to Proton, anything else is a temporary failure that Proton
-retries. Nothing is stored outside Proton and Sure: no spool, no database, logs without content. The receiver
-(`finance-ingest.service`, holds the Sure API key) checks DKIM and hands each PDF to a socket-activated parser
-(`finance-ingest-parse@`, holds the PESEL, no network). Trade notes carry `mtfi-*` lines: the document number makes
-replays no-ops, and unit balances rebuild each register's opening position and detect missing confirmations.
+`finance-ingest.nix`, aspect `finance-ingest`, books mBank mTFI purchase confirmations as trades in Sure. Its Python
+sources and their package (`package.nix`) live outside `modules/`, in the top-level `finance-ingest/`. Proton auto-forwards the bank's e-mails to one
+unguessable address at `ingest.<publicDomain>` (`domain`), whose MX names the apex (`hostname`), which resolves to anubis. HAProxy there passes TCP/25 through the
+ingress tunnel (`nunix.ingress.origin.<h>.tcpForwards`, PROXY protocol v2) to the receiver's SMTP listener on osiris
+(`finance-ingest.service`, port 2525). The receiver requires STARTTLS (TLS 1.3, an ACME certificate through the
+Cloudflare DNS challenge), accepts only that address, and processes each message before answering DATA: 250 when
+booked, 550/552 to make Proton bounce it, 451 for Proton to retry. Nothing is stored outside Proton and Sure: no
+queue, no spool, logs without content or addresses. The receiver holds the Sure API key and checks DKIM, then hands
+each PDF to a socket-activated parser (`finance-ingest-parse@`, holds the PESEL, no network). Trade notes carry
+`mtfi-*` lines: the document number makes replays no-ops, and unit balances rebuild each register's opening position
+and detect missing confirmations.
 
-Setup: create a Sure user and API key with write access to the investment account (`sureAccount`, default
-`mTFI`), run `just finance-ingest-secrets`, `just finance-ingest-upload-cert` (commit the printed id in
-`finance-ingest/worker/wrangler.toml`), import the aspect on osiris and deploy, then `just finance-ingest-worker <verified
-address>` to forward Proton's forwarding invitation, accept it, and `just finance-ingest-worker` again. After the
-first real forward, check the logged DKIM domains against `trustedDkimDomains`. Tests: `finance-ingest/tests` (run by the
+Setup: create a Sure user and API key with write access to the investment account (`sureAccount`, default `mTFI`)
+and run `just finance-ingest-secrets`, or `just finance-ingest-address` when only the address is missing. Both print
+the address. In Cloudflare DNS, add `ingest.<publicDomain>` MX 10 `<publicDomain>` (an MX target must have its own
+A/AAAA records, never a CNAME); OCI must allow inbound TCP/25 to anubis. Deploy anubis and osiris, add the address as a
+Proton forwarding destination, accept the confirmation e-mail, then filter the bank's e-mails to it. After the first
+real forward, check the logged DKIM domains against `trustedDkimDomains`. Tests: `finance-ingest/tests` (run by the
 package build), with made-up data only, because this repository is public.
 
 ## Builder registry, client and cache

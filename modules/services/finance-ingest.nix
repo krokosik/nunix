@@ -1,5 +1,5 @@
-{ inputs, ... }:
 {
+
   flake.modules.nixos.finance-ingest =
     {
       config,
@@ -8,49 +8,23 @@
       ...
     }:
     let
-      inherit (lib.fileset) toSource unions;
-      inherit (lib.filesystem) pathIsRegularFile;
       inherit (lib.lists) singleton;
+      inherit (lib.strings) concatStringsSep;
       inherit (lib.meta) getExe';
       inherit (lib.options) mkOption;
       inherit (lib.types)
         listOf
         nonEmptyStr
-        path
         port
         str
         ;
       cfg = config.services.finance-ingest;
-      route = config.mkTraefikServices.finance-ingest;
       unit = "finance-ingest.service";
+      certificate = config.security.acme.certs.${cfg.hostname}.directory;
       socket = "/run/finance-ingest-parse.sock";
       secret = name: config.sops.secrets.${name}.path;
 
-      package = pkgs.callPackage (
-        { python3Packages }:
-        python3Packages.buildPythonApplication {
-          pname = "finance-ingest";
-          version = "0.1.0";
-          pyproject = true;
-          # Only the Python sources: the Worker in the same directory is deployed separately.
-          src = toSource {
-            root = ../../finance-ingest;
-            fileset = unions [
-              ../../finance-ingest/pyproject.toml
-              ../../finance-ingest/finance_ingest
-              ../../finance-ingest/tests
-            ];
-          };
-          build-system = singleton python3Packages.setuptools;
-          dependencies = with python3Packages; [
-            dkimpy
-            dnspython
-            pypdf
-          ];
-          nativeCheckInputs = singleton python3Packages.pytestCheckHook;
-          meta.mainProgram = "finance-ingest-server";
-        }
-      ) { };
+      package = pkgs.callPackage ../../finance-ingest/package.nix { };
 
       # Both processes handle bank documents: no disk, swap or core dumps, and no privileges.
       hardening = {
@@ -87,8 +61,35 @@
       options.services.finance-ingest = {
         port = mkOption {
           type = port;
-          default = 3041;
-          description = "Loopback port of the receiver behind Traefik.";
+          default = 2525;
+          description = ''
+            SMTP port of the receiver. The edge forwards public port 25 here with a PROXY
+            protocol header; keep it equal to the ingress origin's forwarded port.
+          '';
+        };
+
+        domain = mkOption {
+          type = nonEmptyStr;
+          default = "ingest.${config.constants.publicDomain}";
+          defaultText = "ingest.<publicDomain>";
+          description = "Domain of the recipient address. Its MX record names `hostname`.";
+        };
+
+        hostname = mkOption {
+          type = nonEmptyStr;
+          default = config.constants.publicDomain;
+          defaultText = "<publicDomain>";
+          description = ''
+            Mail host name: the MX target, the SMTP greeting and the STARTTLS certificate.
+            It needs A and AAAA records for the ingress edge, not a CNAME.
+          '';
+        };
+
+        allowedSources = mkOption {
+          type = listOf str;
+          default = [ ];
+          example = [ "10.253.43.1" ];
+          description = "Addresses allowed to connect besides localhost: the edge proxy.";
         };
 
         sureUrl = mkOption {
@@ -113,20 +114,9 @@
             message, so check them after the first forward.
           '';
         };
-
-        clientCaFile = mkOption {
-          type = path;
-          default = "${inputs.my-secrets}/finance-ingest/ca.crt";
-          description = "CA of the client certificate the Cloudflare Email Worker presents.";
-        };
       };
 
       config = {
-        assertions = singleton {
-          assertion = pathIsRegularFile cfg.clientCaFile;
-          message = "finance-ingest: missing ${cfg.clientCaFile}; run `just finance-ingest-secrets` first.";
-        };
-
         users = {
           users.finance-ingest = {
             isSystemUser = true;
@@ -169,11 +159,19 @@
           finance-ingest = {
             description = "Receive forwarded mTFI confirmations and book them in Sure";
             wantedBy = singleton "multi-user.target";
-            wants = singleton "network-online.target";
-            after = singleton "network-online.target";
+            wants = [
+              "network-online.target"
+              "acme-${cfg.hostname}.service"
+            ];
+            after = [
+              "network-online.target"
+              "acme-${cfg.hostname}.service"
+            ];
             environment.FINANCE_INGEST_CONFIG = (pkgs.formats.json { }).generate "finance-ingest.json" {
-              listenAddress = "127.0.0.1";
+              listenAddress = "0.0.0.0";
+              proxyProtocolTimeout = 10;
               inherit (cfg)
+                hostname
                 port
                 sureUrl
                 sureAccount
@@ -185,9 +183,14 @@
               ExecStart = getExe' package "finance-ingest-server";
               User = "finance-ingest";
               Group = "finance-ingest";
-              LoadCredential = "sure-api-key:${secret "finance_ingest_sure_api_key"}";
-              # Sure, the parser socket and the local resolver for DKIM keys.
-              IPAddressAllow = "localhost";
+              LoadCredential = [
+                "sure-api-key:${secret "finance_ingest_sure_api_key"}"
+                "recipient:${secret "finance_ingest_recipient"}"
+                "certificate:${certificate}/fullchain.pem"
+                "key:${certificate}/key.pem"
+              ];
+              # The edge proxy, Sure, the parser socket and the local resolver for DKIM keys.
+              IPAddressAllow = concatStringsSep " " ([ "localhost" ] ++ cfg.allowedSources);
               IPAddressDeny = "any";
               RestrictAddressFamilies = [
                 "AF_UNIX"
@@ -206,28 +209,23 @@
             key = "finance_ingest/sure_api_key";
             restartUnits = singleton unit;
           };
-        };
-
-        # Only the Worker's client certificate gets through. No CrowdSec AppSec: it would
-        # inspect base64 PDFs, and scanners never complete the handshake anyway.
-        # Named options do not inherit `default`: copy it and add the client certificate.
-        services.traefik.dynamicConfigOptions.tls.options.finance-ingest-mtls = {
-          inherit (config.services.traefik.dynamicConfigOptions.tls.options.default)
-            minVersion
-            sniStrict
-            curvePreferences
-            ;
-          clientAuth = {
-            caFiles = singleton cfg.clientCaFile;
-            clientAuthType = "RequireAndVerifyClientCert";
+          finance_ingest_recipient = {
+            key = "finance_ingest/recipient";
+            restartUnits = singleton unit;
           };
+          finance_ingest_cf_dns_api_token.key = "cf/dns_api_token";
         };
 
-        mkTraefikServices.finance-ingest = {
-          inherit (cfg) port;
-          public = true;
-          chain = singleton "middlewares-rate-limit";
-          tlsOptions = "finance-ingest-mtls";
+        # A public certificate for STARTTLS. Senders rarely verify it, but it costs nothing.
+        security.acme = {
+          acceptTerms = true;
+          certs.${cfg.hostname} = {
+            email = config.constants.systemEmail;
+            dnsProvider = "cloudflare";
+            dnsResolver = "1.1.1.1:53";
+            credentialFiles.CF_DNS_API_TOKEN_FILE = secret "finance_ingest_cf_dns_api_token";
+            reloadServices = singleton unit;
+          };
         };
 
         mkObservabilityServices.finance-ingest = {

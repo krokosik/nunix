@@ -170,7 +170,7 @@ distinguished_name = dn
 x509_extensions = ca
 prompt = no
 [dn]
-CN = {name}
+CN = nunix nix-grpc-store CA
 [ca]
 basicConstraints = critical,CA:TRUE,pathlen:0
 keyUsage = critical,keyCertSign,cRLSign
@@ -182,8 +182,8 @@ def new_key() -> str:
     return run("openssl", "genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256")
 
 
-def new_ca(ca_key: str, name: str = "nunix nix-grpc-store CA") -> str:
-    with pipes(ca_key, CA_CONFIG.format(name=name)) as ((key, config), fds):
+def new_ca(ca_key: str) -> str:
+    with pipes(ca_key, CA_CONFIG) as ((key, config), fds):
         return run("openssl", "req", "-x509", "-new", "-sha256", "-days", "3650", "-key", key, "-config", config, fds=fds)
 
 
@@ -211,11 +211,11 @@ def issue(ca_key: str, ca_cert: str, cn: str, usage: str) -> tuple[str, str]:
     return key, cert
 
 
-def write_public(name: str, content: str, directory: str = CERTS) -> str:
-    path = f"{directory}/{name}"
+def write_public(name: str, content: str) -> str:
+    path = f"{CERTS}/{name}"
     if (SECRETS / path).exists():
         raise Abort(f"{path} already exists; refusing to overwrite")
-    (SECRETS / directory).mkdir(exist_ok=True)
+    (SECRETS / CERTS).mkdir(exist_ok=True)
     (SECRETS / path).write_text(content)
     return path
 
@@ -327,7 +327,12 @@ def valid_pesel(pesel: str) -> bool:
     return (10 - sum(int(d) * w for d, w in zip(pesel, weights)) % 10) % 10 == int(pesel[10])
 
 
-def finance_ingest(host: str) -> None:
+def new_recipient(domain: str) -> str:
+    # Unguessable, so mail to any other address is refused before DATA.
+    return f"finance-{secrets.token_hex(8)}@{domain}"
+
+
+def finance_ingest(host: str, domain: str) -> None:
     file = f"{host}/secrets.yaml"
     require_file(file)
     if lookup(decrypt(file), "finance_ingest") is not None:
@@ -338,23 +343,23 @@ def finance_ingest(host: str) -> None:
     api_key = getpass.getpass("Sure API key (read/write, for the ingest user): ").strip()
     if not api_key:
         raise Abort("the Sure API key is required; nothing was written")
-
-    # The Worker presents this certificate; osiris trusts only this CA.
-    ca_key = new_key()
-    ca_cert = new_ca(ca_key, "nunix finance-ingest CA")
-    worker_key, worker_cert = issue(ca_key, ca_cert, "finance-ingest-worker", "extendedKeyUsage = clientAuth")
-
-    public = [
-        write_public("ca.crt", ca_cert, "finance-ingest"),
-        write_public("worker.crt", worker_cert, "finance-ingest"),
-    ]
+    recipient = new_recipient(domain)
     store(file, pesel, "finance_ingest", "pesel")
     store(file, api_key, "finance_ingest", "sure_api_key")
-    # Never declared as sops secrets on the host: only `just finance-ingest-upload-cert` reads the
-    # worker key, and the CA key only signs a replacement certificate.
-    store(file, worker_key, "finance_ingest", "worker_key")
-    store(file, ca_key, "finance_ingest", "ca_key")
-    publish(f"Add finance-ingest credentials for {host}", [file, *public])
+    store(file, recipient, "finance_ingest", "recipient")
+    publish(f"Add finance-ingest credentials for {host}", [file])
+    print(f"Forward the confirmations to {recipient}")
+
+
+def finance_ingest_address(host: str, domain: str) -> None:
+    file = f"{host}/secrets.yaml"
+    require_file(file)
+    if lookup(decrypt(file), "finance_ingest", "recipient") is not None:
+        raise Abort(f"finance-ingest already has a recipient address on {host}; refusing to overwrite")
+    recipient = new_recipient(domain)
+    store(file, recipient, "finance_ingest", "recipient")
+    publish(f"Add the finance-ingest recipient address for {host}", [file])
+    print(f"Forward the confirmations to {recipient}")
 
 
 def hindsight() -> None:
@@ -394,9 +399,15 @@ def main() -> None:
     cert_parser.add_argument("host")
     commands.add_parser("hindsight", help="generate the Hindsight database password and API key")
     finance_parser = commands.add_parser(
-        "finance-ingest", help="import the PESEL and Sure API key and create the Worker's mTLS certificate"
+        "finance-ingest", help="import the PESEL and Sure API key and generate the recipient address"
     )
+    finance_parser.add_argument("domain", help="domain of the recipient address")
     finance_parser.add_argument("host", nargs="?", default="osiris")
+    address_parser = commands.add_parser(
+        "finance-ingest-address", help="generate the finance-ingest recipient address"
+    )
+    address_parser.add_argument("domain", help="domain of the recipient address")
+    address_parser.add_argument("host", nargs="?", default="osiris")
     args = parser.parse_args()
 
     try:
@@ -404,7 +415,7 @@ def main() -> None:
             if hasattr(args, name) and not NAME.fullmatch(getattr(args, name)):
                 raise Abort("names must be non-empty and contain only letters, numbers, hyphens and underscores")
         # Only certificate issuance needs openssl
-        tools = ("openssl",) if args.command.startswith("grpc") or args.command == "finance-ingest" else ()
+        tools = ("openssl",) if args.command.startswith("grpc") else ()
         ensure_ready(*tools)
         if args.command == "oidc":
             oidc(args.app, args.host)
@@ -415,7 +426,9 @@ def main() -> None:
         elif args.command == "hindsight":
             hindsight()
         elif args.command == "finance-ingest":
-            finance_ingest(args.host)
+            finance_ingest(args.host, args.domain)
+        elif args.command == "finance-ingest-address":
+            finance_ingest_address(args.host, args.domain)
         elif args.command == "grpc-init":
             grpc_init()
         else:

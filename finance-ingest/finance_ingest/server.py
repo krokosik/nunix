@@ -1,27 +1,30 @@
-"""Receive forwarded confirmation e-mails over HTTP and book them in Sure.
+"""Receive forwarded confirmation e-mails over SMTP and book them in Sure.
 
-The Cloudflare Email Worker posts the raw message (RFC 5322 bytes, unchanged)
-and turns the status into the SMTP answer:
+The edge proxy passes the sender's connection through with a PROXY protocol
+header. Every message is processed before the DATA reply, so the reply is the
+result and nothing is queued:
 
-- 200: booked, or already booked.
-- 403, 413, 422: permanent; the worker rejects the e-mail and the sender gets a bounce.
-- 503: temporary; the worker fails and the sender retries later.
+- 250: booked, or already booked.
+- 550 or 552: permanent; the sender bounces the e-mail.
+- 451: temporary; the sender retries later.
 
-Nothing is written to disk. Logs carry outcomes and counts, never content.
+Only one recipient address is accepted, only after STARTTLS. Nothing is written
+to disk. Logs carry outcomes and counts, never content or addresses.
 """
 
+import asyncio
 import email
 import email.policy
 import json
 import logging
 import os
 import socket
+import ssl
 import threading
-from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import dkim
+from aiosmtpd.smtp import SMTP
 
 from . import book, mtfi
 from .sure import Sure, SureUnavailable
@@ -31,12 +34,23 @@ log = logging.getLogger("finance-ingest")
 MAX_MESSAGE_BYTES = 10 * 1024 * 1024
 MAX_DOCUMENTS = 20
 
+ACCEPTED = "250 2.0.0 Booked"
+DEFERRED = "451 4.3.0 Try again later"
+
 
 class Rejected(Exception):
-    def __init__(self, status: HTTPStatus, reason: str):
+    def __init__(self, reply: str, reason: str):
         super().__init__(reason)
-        self.status = status
+        self.reply = reply
         self.reason = reason
+
+
+def not_authenticated() -> Rejected:
+    return Rejected("550 5.7.1 Sender not authenticated", "sender not authenticated")
+
+
+def unprocessable(reason: str) -> Rejected:
+    return Rejected(f"550 5.6.0 {reason.capitalize()}", reason)
 
 
 def verified_dkim_domains(raw: bytes) -> set[str]:
@@ -81,7 +95,7 @@ def parse_document(socket_path: str, pdf: bytes) -> mtfi.Confirmation | None:
             raise SureUnavailable(f"parser unavailable: {error.__class__.__name__}") from None
     result = json.loads(response)
     if "error" in result:
-        raise Rejected(HTTPStatus.UNPROCESSABLE_ENTITY, result["error"])
+        raise unprocessable(result["error"])
     if "skip" in result:
         return None
     return mtfi.Confirmation.from_json(result["confirmation"])
@@ -98,23 +112,23 @@ class Ingest:
         domains = verified_dkim_domains(raw)
         if not is_trusted(domains, self.config["trustedDkimDomains"]):
             log.info("rejected: no trusted DKIM signature (verified: %s)", sorted(domains) or "none")
-            raise Rejected(HTTPStatus.FORBIDDEN, "sender not authenticated")
+            raise not_authenticated()
 
         documents = pdf_attachments(raw)
         if not documents:
-            raise Rejected(HTTPStatus.UNPROCESSABLE_ENTITY, "no PDF attachment")
+            raise unprocessable("no PDF attachment")
         if len(documents) > MAX_DOCUMENTS:
-            raise Rejected(HTTPStatus.UNPROCESSABLE_ENTITY, "too many attachments")
+            raise unprocessable("too many attachments")
         # Checked here: the parser stops reading at the limit, and the broken pipe
         # would turn a permanent rejection into a retry.
         if any(len(pdf) > mtfi.MAX_PDF_BYTES for pdf in documents):
-            raise Rejected(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "attachment too large")
+            raise Rejected("552 5.3.4 Attachment too large", "attachment too large")
 
         # Parse every document before writing anything, so a message is booked whole or not at all.
         parsed = [parse_document(self.config["parserSocket"], pdf) for pdf in documents]
         confirmations = [c for c in parsed if c is not None]
         if not confirmations:
-            raise Rejected(HTTPStatus.UNPROCESSABLE_ENTITY, "no confirmation among the attachments")
+            raise unprocessable("no confirmation among the attachments")
         with self.lock:
             result = book.book(self.sure, self.config["sureAccount"], confirmations)
         log.info(
@@ -126,53 +140,86 @@ class Ingest:
         )
         return result
 
+    def reply(self, raw: bytes) -> str:
+        """The SMTP reply to the DATA command."""
+        try:
+            self.handle(raw)
+            return ACCEPTED
+        except Rejected as error:
+            log.info("rejected: %s", error.reason)
+            return error.reply
+        except SureUnavailable as error:
+            log.warning("deferred: %s", error)
+            return DEFERRED
+        except Exception as error:  # noqa: BLE001 - unknown failures are retried, not bounced
+            log.error("deferred: unexpected %s", error.__class__.__name__)
+            return DEFERRED
 
-def make_handler(ingest: Ingest):
-    class Handler(BaseHTTPRequestHandler):
-        server_version = "finance-ingest"
-        sys_version = ""
 
-        def log_message(self, format, *args):  # noqa: A002 - signature from the base class
-            pass  # Request lines go nowhere; outcomes are logged by Ingest.
+class Handler:
+    """aiosmtpd hooks: one recipient, then the whole message through Ingest."""
 
-        def reply(self, status: HTTPStatus, body: dict) -> None:
-            data = json.dumps(body).encode()
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
+    def __init__(self, ingest: Ingest, recipient: str):
+        self.ingest = ingest
+        self.recipient = recipient.lower()
 
-        def do_POST(self):
-            if self.path != "/ingest":
-                return self.reply(HTTPStatus.NOT_FOUND, {"error": "not found"})
-            try:
-                length = int(self.headers.get("Content-Length", ""))
-            except ValueError:
-                return self.reply(HTTPStatus.LENGTH_REQUIRED, {"error": "length required"})
-            if length > MAX_MESSAGE_BYTES:
-                return self.reply(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": "message too large"})
-            raw = self.rfile.read(length)
-            try:
-                return self.reply(HTTPStatus.OK, ingest.handle(raw))
-            except Rejected as error:
-                log.info("rejected: %s", error.reason)
-                return self.reply(error.status, {"error": error.reason})
-            except SureUnavailable as error:
-                log.warning("deferred: %s", error)
-                return self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "try again later"})
-            except Exception as error:  # noqa: BLE001 - unknown failures are retried, not bounced
-                log.error("deferred: unexpected %s", error.__class__.__name__)
-                return self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "try again later"})
+    async def handle_PROXY(self, server, session, envelope, proxy_data):  # noqa: N802 - aiosmtpd hook name
+        return proxy_data.valid
 
-    return Handler
+    async def handle_RCPT(self, server, session, envelope, address, rcpt_options):  # noqa: N802
+        if address.lower() != self.recipient:
+            return "550 5.1.1 No such recipient"
+        if envelope.rcpt_tos:
+            return "452 4.5.3 Too many recipients"
+        envelope.rcpt_tos.append(address)
+        return "250 2.1.5 OK"
+
+    async def handle_DATA(self, server, session, envelope):  # noqa: N802
+        raw = envelope.original_content
+        return await asyncio.get_running_loop().run_in_executor(None, self.ingest.reply, raw)
+
+
+def tls_context(certificate: str, key: str) -> ssl.SSLContext:
+    context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    context.minimum_version = ssl.TLSVersion.TLSv1_3
+    context.load_cert_chain(certificate, key)
+    return context
+
+
+def smtp_factory(handler: Handler, config: dict, context: ssl.SSLContext | None):
+    def factory() -> SMTP:
+        return SMTP(
+            handler,
+            hostname=config["hostname"],
+            ident="finance-ingest",
+            tls_context=context,
+            require_starttls=context is not None,
+            data_size_limit=MAX_MESSAGE_BYTES,
+            proxy_protocol_timeout=config.get("proxyProtocolTimeout"),
+            timeout=120,
+        )
+
+    return factory
+
+
+async def serve(config: dict, handler: Handler, context: ssl.SSLContext) -> None:
+    loop = asyncio.get_running_loop()
+    server = await loop.create_server(
+        smtp_factory(handler, config, context), host=config["listenAddress"], port=config["port"]
+    )
+    log.info("listening on %s:%d", config["listenAddress"], config["port"])
+    async with server:
+        await server.serve_forever()
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    # aiosmtpd logs peers and commands at INFO; outcomes are logged by Ingest.
+    logging.getLogger("mail.log").setLevel(logging.WARNING)
     config = json.loads(Path(os.environ["FINANCE_INGEST_CONFIG"]).read_text())
-    api_key = (Path(os.environ["CREDENTIALS_DIRECTORY"]) / "sure-api-key").read_text().strip()
-    ingest = Ingest(config, Sure(config["sureUrl"], api_key))
-    server = ThreadingHTTPServer((config["listenAddress"], config["port"]), make_handler(ingest))
-    log.info("listening on %s:%d", config["listenAddress"], config["port"])
-    server.serve_forever()
+    credentials = Path(os.environ["CREDENTIALS_DIRECTORY"])
+    api_key = (credentials / "sure-api-key").read_text().strip()
+    recipient = (credentials / "recipient").read_text().strip()
+    handler = Handler(Ingest(config, Sure(config["sureUrl"], api_key)), recipient)
+    context = tls_context(str(credentials / "certificate"), str(credentials / "key"))
+    asyncio.run(serve(config, handler, context))

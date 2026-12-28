@@ -2,6 +2,7 @@
 let
   inherit (config.flake.modules) nixos;
   hm = config.flake.modules.homeManager;
+  inherit (config.nunix) ingress;
 in
 {
   flake.modules.nixos.osiris =
@@ -115,10 +116,22 @@ in
 
       home-manager.users.${config.nunix.self.user}.imports = [ hm.private-common ];
 
+      services.finance-ingest = {
+        port = ingress.origin.osiris.tcpForwards.smtp.originPort;
+        allowedSources = singleton ingress.tunnel.edgeIPv4;
+      };
+
       system.stateVersion = "26.05";
     };
   nunix.crowdsec.lapi.osiris = { };
-  nunix.ingress.origin.osiris.publicKey = "luBECxE+b9Wuck66WXQdwzfRzUvlHqu8/goArANV+HU=";
+  nunix.ingress.origin.osiris = {
+    publicKey = "luBECxE+b9Wuck66WXQdwzfRzUvlHqu8/goArANV+HU=";
+    # Mail for finance-ingest; services.finance-ingest listens on originPort.
+    tcpForwards.smtp = {
+      port = 25;
+      originPort = 2525;
+    };
+  };
   nunix.hosts.osiris = {
     tailscale = {
       ipv4 = "100.100.250.77";
