@@ -176,17 +176,27 @@ shell), bump `package = pkgs.postgresql_<new>`, rebuild, and verify before delet
 
 ## Proton Drive backups
 
-`proton-postgresql-backup` sends the mounted PostgreSQL dump directory to
-Proton Drive using Restic and rclone. After activation, run
-`run0 rclone --config=/var/lib/restic-proton/rclone.conf config` on the backup
-host and create a Proton Drive remote named `proton`. Initialize Proton Drive in
-a browser first if the account has never used it.
+`postgresql-backup` writes the cluster dump to its dedicated mount. Osiris uses
+`restic-proton` from `modules/apps/restic.nix` and sets the source, repository
+and schedule in its host module.
 
-Run `run0 systemctl start restic-backups-proton-postgresql.service` to take the
-first backup. Use `run0 restic-proton-postgresql snapshots` to verify it and
+The same Restic snapshot includes the PostgreSQL dump and Immich's `library`,
+`upload`, and `profile` directories. Both datasets must be mounted. Immich can
+regenerate thumbnails and encoded videos after a restore.
+
+To provision rclone declaratively, add `restic_proton_rclone_config` as a
+multiline secret to the host's SOPS `secrets.yaml` and declare
+`sops.secrets.restic_proton_rclone_config = { };` in the host module. Supply an
+rclone INI config with a `[proton]` remote, `type = protondrive`, `username`,
+and the rclone-obscured `password`. For unattended login with TOTP, also
+supply the rclone-obscured `otp_secret_key`. Initialize Proton Drive in a
+browser first if the account has never used it.
+
+The service copies the SOPS config into a root-only state directory when it
+changes. Rclone keeps its refreshed session there. An already configured
+`/var/lib/restic-proton/rclone.conf` also works while no SOPS seed is declared.
+Use `run0 restic-proton snapshots` to verify the first scheduled backup and
 restore a dump to a temporary directory before relying on the repository.
-The timer skips backups until the rclone config exists. Keep repository access
-serialized and keep a local PostgreSQL dump for recovery if Proton is unavailable.
 
 ## LAN media library
 
