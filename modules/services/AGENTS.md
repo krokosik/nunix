@@ -176,25 +176,32 @@ shell), bump `package = pkgs.postgresql_<new>`, rebuild, and verify before delet
 
 ## Proton Drive backups
 
-`postgresql-backup` writes the cluster dump to its dedicated mount. Osiris uses
-`restic-proton` from `modules/apps/restic.nix` and sets the source, repository
-and schedule in its host module.
+`postgresql-backup` writes the cluster dump to its dedicated mount. Proton
+backups are currently disabled. To enable them, import `restic-proton` from
+`modules/apps/restic.nix` and set the source, repository and schedule in the
+host module.
 
-The same Restic snapshot includes the PostgreSQL dump and Immich's `library`,
-`upload`, and `profile` directories. Both datasets must be mounted. Immich can
-regenerate thumbnails and encoded videos after a restore.
+For osiris, back up the PostgreSQL dump and Immich's `library`, `upload`, and
+`profile` directories together. Require both datasets to be mounted. Immich
+can regenerate thumbnails and encoded videos after a restore.
 
-To provision rclone declaratively, add `restic_proton_rclone_config` as a
-multiline secret to the host's SOPS `secrets.yaml` and declare
-`sops.secrets.restic_proton_rclone_config = { };` in the host module. Supply an
-rclone INI config with a `[proton]` remote, `type = protondrive`, `username`,
-and the rclone-obscured `password`. For unattended login with TOTP, also
-supply the rclone-obscured `otp_secret_key`. Initialize Proton Drive in a
+On a trusted desktop, create a `[proton]` remote of type `protondrive` in a
+private temporary rclone config. Use the current six-digit code at login if the
+account uses TOTP. List `proton:` once to make rclone save the session. Keep
+`type`, `username`, `client_uid`, `client_access_token`, `client_refresh_token`,
+and `client_salted_key_pass` in the copy for the server. Keep the password,
+mailbox password, and TOTP seed out of that copy. Initialize Proton Drive in a
 browser first if the account has never used it.
 
-The service copies the SOPS config into a root-only state directory when it
-changes. Rclone keeps its refreshed session there. An already configured
-`/var/lib/restic-proton/rclone.conf` also works while no SOPS seed is declared.
+Store the session-only config as `restic_proton_rclone_config` in the host's
+SOPS `secrets.yaml` and declare `sops.secrets.restic_proton_rclone_config = { };`
+in the host module. The service copies it into a root-only state directory when
+it changes. Rclone keeps refreshed session tokens there. To keep the Proton
+session out of SOPS entirely, install the same config as root at
+`/var/lib/restic-proton/rclone.conf` with directory mode `0700` and file mode
+`0600`, and omit the SOPS declaration. If Proton invalidates the session and
+rclone cannot refresh it, repeat the desktop login and replace the session.
+
 Use `run0 restic-proton snapshots` to verify the first scheduled backup and
 restore a dump to a temporary directory before relying on the repository.
 

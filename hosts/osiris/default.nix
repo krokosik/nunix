@@ -6,19 +6,10 @@ let
 in
 {
   flake.modules.nixos.osiris =
-    {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
+    { config, lib, ... }:
     let
       inherit (lib.lists) singleton;
-      inherit (lib.meta) getExe';
       inherit (lib.modules) mkForce;
-      inherit (lib.strings) escapeShellArg;
-      postgresBackupDir = config.services.postgresqlBackup.location;
-      immichMediaDir = config.services.immich.mediaLocation;
     in
     {
       imports = [
@@ -40,7 +31,6 @@ in
         nixos.geoipupdate
         nixos.nfs
         nixos.postgresql-backup
-        nixos.restic-proton
         nixos.garage
         nixos.niks3-server
         nixos.actualbudget
@@ -66,25 +56,6 @@ in
       mkContainers.enable = true;
 
       services = {
-        restic.backups.proton = {
-          repository = "rclone:proton:Backups/${config.networking.hostName}/postgresql";
-          paths = [
-            postgresBackupDir
-            "${immichMediaDir}/library"
-            "${immichMediaDir}/upload"
-            "${immichMediaDir}/profile"
-          ];
-          timerConfig = {
-            OnCalendar = "*-*-* 03:00:00";
-            Persistent = true;
-          };
-          backupPrepareCommand = /* bash */ ''
-            set -e
-            ${getExe' pkgs.util-linux "mountpoint"} --quiet ${escapeShellArg postgresBackupDir}
-            ${getExe' pkgs.util-linux "mountpoint"} --quiet ${escapeShellArg immichMediaDir}
-          '';
-        };
-
         # Unused SSD with pending/reallocated sectors; not part of either ZFS pool.
         smartd.devices = singleton {
           device = "/dev/disk/by-id/ata-M.2_SSD_512GB_D5BISP31202103";
@@ -94,14 +65,6 @@ in
         prometheus.exporters.smartctl.extraFlags = [
           "--smartctl.scan-device-type=by-id"
           "--smartctl.device-exclude=^ata-M[.]2_SSD_512GB_D5BISP31202103$"
-        ];
-      };
-
-      systemd.services.restic-backups-proton = {
-        after = singleton "postgresqlBackup.service";
-        unitConfig.RequiresMountsFor = [
-          postgresBackupDir
-          immichMediaDir
         ];
       };
 
