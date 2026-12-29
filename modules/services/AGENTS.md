@@ -138,10 +138,10 @@ and `just grpc-store-cert <host>`.
 
 ## Fleet CI
 
-Fleet CI on lindbladian runs `nunix-build-all.timer`, which fetches `main`
-into a separate checkout daily at 04:00 and builds every host, keeping successful
-outputs. On Sundays it first updates every flake input except `my-secrets` and
-commits the lock in that checkout only; the update is never pushed. When every host build succeeds, systemd automatically triggers
+Fleet CI on lindbladian runs `nunix-build-all.timer` on Sundays at 04:00 and
+catches up after a missed run. Every run fetches `main` into a separate checkout,
+updates all flake inputs except `my-secrets`, and builds every host. The update
+commit stays in that checkout. When every host build succeeds, systemd automatically triggers
 `nunix-deploy-servers`, which deploys the freshly built revision to anubis and
 osiris with deploy-rs rollback. This configured automation is distinct from
 authorization to initiate a manual or new deployment; successful builds alone
