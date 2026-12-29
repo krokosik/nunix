@@ -21,7 +21,7 @@
       };
 
       virtualisation.oci-containers.containers.convertx = {
-        image = "ghcr.io/c4illin/convertx:v0.18.0";
+        image = "ghcr.io/c4illin/convertx:v0.18.0@sha256:b515b04bfd25298a5cdc775b2fcd48b9399bab658ce13e2598b65df1b16098c8";
         # Intel QuickSync GPU for FFmpeg hardware acceleration
         devices = singleton "/dev/dri:/dev/dri";
         volumes = singleton "/var/lib/convertx:/app/data";

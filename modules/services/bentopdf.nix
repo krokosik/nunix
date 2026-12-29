@@ -16,7 +16,7 @@
       };
 
       virtualisation.oci-containers.containers.bentopdf = {
-        image = "ghcr.io/alam00000/bentopdf-simple:v2.8.6";
+        image = "ghcr.io/alam00000/bentopdf-simple:v2.8.6@sha256:1a947a9d4ae515be27b381a2a1f8565d5fa33087c32abc2bb7a6754f83e95f4c";
         volumes = singleton "/var/lib/bentopdf:/config";
       };
 

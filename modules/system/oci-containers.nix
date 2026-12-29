@@ -30,7 +30,7 @@
     }:
     let
       inherit (lib.attrsets) mapAttrs mapAttrsToList optionalAttrs;
-      inherit (lib.strings) concatStringsSep;
+      inherit (lib.strings) concatStringsSep hasInfix;
       inherit (lib.lists) concatMap;
       inherit (lib.lists)
         concatLists
@@ -189,6 +189,11 @@
               assertion = svc.port == null || (svc.containerPort != null && svc.port >= 1024);
               message = "mkContainerServices.${name}: rootless host port must be >= 1024 and containerPort non-null";
             }) svcs
+            ++ mapAttrsToList (name: container: {
+              assertion =
+                container.imageFile != null || container.imageStream != null || hasInfix "@sha256:" container.image;
+              message = "OCI container ${name} must use a Nix-built image or pin its registry image by digest.";
+            }) config.virtualisation.oci-containers.containers
             ++ singleton (
               let
                 uids = mapAttrsToList (_: svc: svc.uid) svcs;
