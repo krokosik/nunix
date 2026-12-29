@@ -1,4 +1,7 @@
-{ ... }:
+{ config, ... }:
+let
+  tunnel = config.nunix.ingress.tunnel;
+in
 {
   flake.modules.nixos.traefik =
     {
@@ -16,6 +19,7 @@
         optionalAttrs
         ;
       inherit (lib.lists)
+        all
         any
         elem
         filter
@@ -34,6 +38,35 @@
         submodule
         ;
       cfg = config.services.traefik;
+      localEntrypoints = [
+        "local"
+        "local6"
+      ];
+      privateEntrypoints = [
+        "tailnet"
+        "tailnet6"
+      ]
+      ++ localEntrypoints;
+      publicEntrypoints = [
+        "websecure"
+        "websecure6"
+      ]
+      ++ privateEntrypoints;
+      tls = {
+        certResolver = "cfResolver";
+        domains = singleton {
+          main = config.constants.publicDomain;
+          sans = [
+            "*.${config.constants.publicDomain}"
+            "*.${config.constants.privateDomain}"
+          ];
+        };
+      };
+      secureEntrypoint = address: {
+        inherit address;
+        http3 = true;
+        http.tls = tls;
+      };
       # Middlewares that put a route behind the CrowdSec AppSec bouncer.
       bouncerMiddlewares = [
         "middlewares-crowdsec-bouncer"
@@ -129,8 +162,8 @@
         default = { };
         description = ''
           Traefik service configuration. Each entry creates a traefik router/service pair. The domain
-          is automatically derived from the attribute name and the public/private domain options and
-          always bound to websecure: https://<name>.<publicDomain|privateDomain> -> http://<host>:<port>
+          is automatically derived from the attribute name and the public/private domain options.
+          Private services are only attached to the Tailscale and loopback entrypoints.
         '';
       };
 
@@ -170,6 +203,12 @@
             inactiveAlertUnits = mkIf cfg.enable config.mkObservabilityServices.traefik.units;
           };
 
+          # The addresses may be assigned after Traefik starts at boot.
+          boot.kernel.sysctl = {
+            "net.ipv4.ip_nonlocal_bind" = 1;
+            "net.ipv6.ip_nonlocal_bind" = 1;
+          };
+
           services.traefik = {
             enable = true;
 
@@ -179,41 +218,24 @@
                 sendAnonymousUsage = false;
               };
 
-              # 2. ENTRYPOINTS & PROXY PROTOCOL
+              # Public traffic arrives over WireGuard. Private routes are reachable
+              # on Tailscale and loopback only.
               entryPoints = {
                 web = {
-                  address = ":80";
+                  address = "${tunnel.originIPv4}:80";
                   http.redirections.entryPoint = {
                     to = "websecure";
                     scheme = "https";
                     permanent = true;
                   };
-                  forwardedHeaders.trustedIPs = [
-                    "10.0.0.0/8"
-                    "100.64.0.0/10"
-                  ]; # Local & Tailscale
                 };
-                websecure = {
-                  address = ":443";
-                  http3 = true;
-                  forwardedHeaders.trustedIPs = [
-                    "10.0.0.0/8"
-                    "100.64.0.0/10"
-                  ];
-                  http.tls = {
-                    certResolver = "cfResolver";
-                    domains = singleton {
-                      main = "${config.constants.publicDomain}";
-                      sans = [
-                        "*.${config.constants.publicDomain}"
-                        "*.${config.constants.privateDomain}"
-                      ];
-                    };
-                  };
-                };
-                traefik = {
-                  address = ":8000";
-                };
+                websecure = secureEntrypoint "${tunnel.originIPv4}:443";
+                websecure6 = secureEntrypoint "[${tunnel.originIPv6}]:443";
+                tailnet = secureEntrypoint "${config.nunix.self.tailscale.ipv4}:443";
+                tailnet6 = secureEntrypoint "[${config.nunix.self.tailscale.ipv6}]:443";
+                local = secureEntrypoint "127.0.0.1:443";
+                local6 = secureEntrypoint "[::1]:443";
+                traefik.address = "127.0.0.1:8000";
               };
 
               api = {
@@ -282,12 +304,12 @@
                     rule = "Host(`${svc.subdomain}.${
                       if svc.public then config.constants.publicDomain else config.constants.privateDomain
                     }`)";
-                    entryPoints = singleton "websecure";
+                    entryPoints = if svc.public then publicEntrypoints else privateEntrypoints;
                     service = "${name}-svc";
                     middlewares = svc.chain;
                   }
                   // optionalAttrs (svc.tlsOptions != null) {
-                    tls = cfg.staticConfigOptions.entryPoints.websecure.http.tls // {
+                    tls = tls // {
                       options = svc.tlsOptions;
                     };
                   }
@@ -295,7 +317,7 @@
                 // {
                   traefik-dashboard = {
                     rule = "Host(`traefik.${config.constants.privateDomain}`)";
-                    entryPoints = singleton "websecure";
+                    entryPoints = privateEntrypoints;
                     service = "api@internal";
                     middlewares = singleton "chain-authentik";
                   };
@@ -306,6 +328,19 @@
         }
 
         (mkIf cfg.enable {
+          assertions = mapAttrsToList (
+            name: router:
+            let
+              entryPoints = router.entryPoints or [ ];
+              allowedEntrypoints =
+                if config.mkTraefikServices.${name}.public or false then publicEntrypoints else privateEntrypoints;
+            in
+            {
+              assertion = entryPoints != [ ] && all (entryPoint: elem entryPoint allowedEntrypoints) entryPoints;
+              message = "Traefik router ${name} must declare its HTTPS entrypoints. Public entrypoints require mkTraefikServices.${name}.public.";
+            }
+          ) cfg.dynamicConfigOptions.http.routers;
+
           systemd.services.traefik = {
             wants = singleton "network-online.target";
             after = [

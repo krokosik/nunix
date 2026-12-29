@@ -95,7 +95,12 @@
         });
         routers = genAttrs names (name: {
           rule = "Host(`${name}-ingest.${config.constants.privateDomain}`) && Path(`${paths.${name}}`) && Method(`POST`)";
-          entryPoints = singleton "websecure";
+          entryPoints = [
+            "tailnet"
+            "tailnet6"
+            "local"
+            "local6"
+          ];
           service = name;
           middlewares = [
             "observability-ingest-source"
