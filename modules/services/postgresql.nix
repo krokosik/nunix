@@ -97,7 +97,8 @@
           services.postgresql = {
             enable = true;
             package = pkgs.postgresql_17;
-            enableTCPIP = true;
+            # NixOS still listens on localhost with enableTCPIP disabled.
+            enableTCPIP = false;
 
             # Peer auth for native services on the Unix socket; scram for TCP.
             # Rootless containers reach it through a pasta loopback forward
@@ -163,16 +164,19 @@
                 RemainAfterExit = true;
                 User = "postgres";
                 Group = "postgres";
+                LoadCredential = "password:${secretPath}";
               };
               script =
                 /* bash */ ''
                   set -euo pipefail
-                  if [ ! -s "${secretPath}" ]; then
-                    echo "ERROR: sops secret ${secretPath} is empty — refusing to clear ${svc.dbName} postgres password" >&2
+                  password="$(<"$CREDENTIALS_DIRECTORY/password")"
+                  if [[ -z "$password" || "$password" == *$'\n'* || "$password" == *$'\r'* ]]; then
+                    echo "ERROR: PostgreSQL password for ${svc.dbName} must be a non-empty single line" >&2
                     exit 1
                   fi
-                  ${psqlExe} --tuples-only --no-align --command \
-                    "ALTER USER ${svc.dbName} WITH PASSWORD '$(cat ${secretPath})'"
+                  # psql prompts twice and sends only the password verifier to PostgreSQL.
+                  printf '%s\n' "$password" "$password" | ${psqlExe} --no-psqlrc --set=ON_ERROR_STOP=1 \
+                    --command='\password ${svc.dbName}'
                 ''
                 + (concatStringsSep "\n" (
                   map (
