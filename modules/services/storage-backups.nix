@@ -66,4 +66,61 @@
         );
       };
     };
+
+  flake.modules.nixos.proton-postgresql-backup =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      inherit (lib.lists) singleton;
+      inherit (lib.meta) getExe';
+      inherit (lib.strings) escapeShellArg;
+      backupDir = config.services.postgresqlBackup.location;
+      rcloneDir = "/var/lib/restic-proton";
+      rcloneConfigFile = "${rcloneDir}/rclone.conf";
+    in
+    {
+      assertions = singleton {
+        assertion = config.services.postgresqlBackup.enable && config.services.postgresqlBackup.backupAll;
+        message = "proton-postgresql-backup requires the PostgreSQL cluster backup.";
+      };
+
+      environment.systemPackages = singleton pkgs.rclone;
+      sops.secrets.restic_proton_password = { };
+
+      services.restic.backups.proton-postgresql = {
+        repository = "rclone:proton:Backups/${config.networking.hostName}/postgresql";
+        inherit rcloneConfigFile;
+        passwordFile = config.sops.secrets.restic_proton_password.path;
+        paths = singleton backupDir;
+        initialize = true;
+        createWrapper = true;
+        extraBackupArgs = singleton "--skip-if-unchanged";
+        timerConfig = {
+          OnCalendar = "*-*-* 03:00:00";
+          Persistent = true;
+        };
+        backupPrepareCommand = /* bash */ ''
+          ${getExe' pkgs.util-linux "mountpoint"} --quiet ${escapeShellArg backupDir}
+        '';
+      };
+
+      systemd = {
+        tmpfiles.rules = singleton "d ${rcloneDir} 0700 root root -";
+        services.restic-backups-proton-postgresql = {
+          path = singleton pkgs.rclone;
+          after = singleton "postgresqlBackup.service";
+          unitConfig = {
+            # Setup is complete once the administrator has registered the Proton remote.
+            ConditionPathExists = rcloneConfigFile;
+            RequiresMountsFor = singleton backupDir;
+          };
+        };
+      };
+
+      mkObservabilityServices.restic-proton.units = singleton "restic-backups-proton-postgresql.service";
+    };
 }

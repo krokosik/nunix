@@ -174,6 +174,20 @@ and restores the cluster unannounced. Upgrade manually following the
 `postgresql.service`, run `upgrade-pg-cluster` (made available by temporarily setting both packages in a
 shell), bump `package = pkgs.postgresql_<new>`, rebuild, and verify before deleting the old data directory.
 
+## Proton Drive backups
+
+`proton-postgresql-backup` sends the mounted PostgreSQL dump directory to
+Proton Drive using Restic and rclone. After activation, run
+`run0 rclone --config=/var/lib/restic-proton/rclone.conf config` on the backup
+host and create a Proton Drive remote named `proton`. Initialize Proton Drive in
+a browser first if the account has never used it.
+
+Run `run0 systemctl start restic-backups-proton-postgresql.service` to take the
+first backup. Use `run0 restic-proton-postgresql snapshots` to verify it and
+restore a dump to a temporary directory before relying on the repository.
+The timer skips backups until the rclone config exists. Keep repository access
+serialized and keep a local PostgreSQL dump for recovery if Proton is unavailable.
+
 ## LAN media library
 
 

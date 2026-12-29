@@ -27,7 +27,7 @@ let
 
   flakeConfig = config;
   hub = config.nunix.agentHub;
-  secretsFile = "${inputs.my-secrets}/common/home.yaml";
+  secretsFile = "${inputs.my-secrets}/desktop/home.yaml";
 
   # A command run with one secret exported from a sops file.
   withSecret =
@@ -43,8 +43,14 @@ let
 
   # Both sides read the same shared secrets.
   hubSecrets = {
-    agent_hub_opencode_password.sopsFile = secretsFile;
-    agent_hub_codex_token.sopsFile = secretsFile;
+    desktop_agent_hub_opencode_password = {
+      sopsFile = secretsFile;
+      key = "agent_hub_opencode_password";
+    };
+    desktop_agent_hub_codex_token = {
+      sopsFile = secretsFile;
+      key = "agent_hub_codex_token";
+    };
   };
 in
 {
@@ -154,12 +160,13 @@ in
             # opencode refuses a non-loopback listener without a password.
             opencode-serve = agentService "opencode server for other desktops" (
               getExe (
-                withSecret pkgs "opencode-serve" "OPENCODE_PASSWORD" secrets.agent_hub_opencode_password.path
+                withSecret pkgs "opencode-serve" "OPENCODE_PASSWORD"
+                  secrets.desktop_agent_hub_opencode_password.path
                   "${getExe config.programs.opencode.package} serve --hostname ${address} --port ${toString hub.opencodePort}"
               )
             );
 
-            codex-app-server = agentService "Codex app server for other desktops" "${getExe config.programs.codex.package} app-server --listen ws://${address}:${toString hub.codexPort} --ws-auth capability-token --ws-token-file ${secrets.agent_hub_codex_token.path}";
+            codex-app-server = agentService "Codex app server for other desktops" "${getExe config.programs.codex.package} app-server --listen ws://${address}:${toString hub.codexPort} --ws-auth capability-token --ws-token-file ${secrets.desktop_agent_hub_codex_token.path}";
           };
         };
 
@@ -181,10 +188,10 @@ in
           sops.secrets = hubSecrets;
 
           home.packages = [
-            (withSecret pkgs "oc-hub" "OPENCODE_PASSWORD" secrets.agent_hub_opencode_password.path
+            (withSecret pkgs "oc-hub" "OPENCODE_PASSWORD" secrets.desktop_agent_hub_opencode_password.path
               "${getExe config.programs.opencode.package} --server http://${address}:${toString hub.opencodePort}"
             )
-            (withSecret pkgs "cx-hub" "CODEX_REMOTE_TOKEN" secrets.agent_hub_codex_token.path
+            (withSecret pkgs "cx-hub" "CODEX_REMOTE_TOKEN" secrets.desktop_agent_hub_codex_token.path
               "${getExe config.programs.codex.package} --remote ws://${address}:${toString hub.codexPort} --remote-auth-token-env CODEX_REMOTE_TOKEN"
             )
           ];

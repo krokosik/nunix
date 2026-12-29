@@ -49,7 +49,8 @@ Changes here use the `slop:` commit prefix.
 - `agent-hub` (`agent-hub.nix`): the flake-level `nunix.agentHub` names one always-on desktop. It contributes
   linger and the HM `agent-hub` aspect (Claude Remote Control, `opencode serve`, `codex app-server` on the
   Tailscale address) to that host. `agent-hub-client` (in `private-desktop`) gives other desktops `oc-hub` and
-  `cx-hub`. Secrets `agent_hub_opencode_password` and `agent_hub_codex_token` live in `common/home.yaml`.
+  `cx-hub`. The hub and its clients read credentials from `desktop/home.yaml`,
+  encrypted to the desktop Home Manager identities and the admin identity.
 - `herdr`: the herdr TUI. Its integrations are captured at build time from `herdr integration install` and
   registered through `nunix.agentHooks` and `programs.opencode.cli.plugins`; never run the installer on a host.
 - Hindsight (`modules/services/hindsight.nix`) is disabled and must not be re-imported alongside these.

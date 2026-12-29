@@ -15,9 +15,6 @@
         hwinfo
         jq
         libsecret
-        nix-tree
-        nixfmt
-        nixd
         pciutils
         python3
         rsync

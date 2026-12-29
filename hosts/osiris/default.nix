@@ -31,6 +31,7 @@ in
         nixos.geoipupdate
         nixos.nfs
         nixos.storage-backups
+        nixos.proton-postgresql-backup
         nixos.garage
         nixos.niks3-server
         nixos.actualbudget

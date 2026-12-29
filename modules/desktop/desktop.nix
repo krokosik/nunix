@@ -6,6 +6,10 @@
       imports = with config.flake.modules.nixos; [
         common
         builder-client
+        nix-build-credentials
+        dev
+        comma
+        avahi
         bluetooth
         kdeconnect
         dsearch

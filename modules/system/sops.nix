@@ -31,17 +31,8 @@
             owner = config.nunix.self.user;
             mode = "0400";
           };
-
-          # Only the Nix daemon reads this shared system credential.
-          nix_access_token = {
-            sopsFile = "${inputs.my-secrets}/common/secrets.yaml";
-          };
         };
       };
-
-      nix.extraOptions = /* conf */ ''
-        !include ${config.sops.secrets.nix_access_token.path}
-      '';
 
       environment.systemPackages = singleton pkgs.sops;
     };

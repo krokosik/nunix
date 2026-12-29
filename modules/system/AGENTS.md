@@ -21,6 +21,8 @@ Base aspects shared by many hosts. Every host gets `common` through `desktop` or
 - Home Manager basics cover shared home setup, XDG paths and narrowly scoped decluttering.
 - Hardware and boot aspects include `bare-metal`, `boot`, `boot-limine`, `zfs`, `intel-gpu`, `btop-intel-gpu`, `hibernation`, `disko` and `media-share`.
 - Policy and shared service aspects include `users`, `sops`, `ssh`, `firewall`, `nix`, `run0`, `tailscale`, `observability`, `oci-containers` and `niks3`.
+- `nix-build-credentials` supplies the private flake fetch credentials to desktops. The shared `ssh` aspect handles fleet host pins and SSH aliases.
+- Desktops import `dev` and `comma`. Desktops and the `tv` aspect import `avahi` for local discovery.
 - Host composition selects the aspects that apply to each host.
 - Per-host monitoring options are documented in `modules/services/observability/AGENTS.md`.
 

@@ -4,6 +4,7 @@ let
 in
 {
   flake.modules.nixos.tv.imports = [
+    nixos.avahi
     nixos.tv-apps
     nixos.tv-audio
     nixos.tv-nm-stub

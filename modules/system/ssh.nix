@@ -1,3 +1,4 @@
+{ inputs, ... }:
 {
   flake.modules.nixos.ssh =
     {
@@ -8,8 +9,6 @@
     }:
     let
       inherit (lib.attrsets) filterAttrs mapAttrs mapAttrsToList;
-      inherit (lib.lists) singleton;
-      inherit (lib.meta) getExe';
       inherit (lib.strings) concatStrings;
 
       # Only devices accepting SSH carry a pinned host key
@@ -23,45 +22,60 @@
     in
     {
       programs.ssh = {
-        knownHosts =
-          mapAttrs (name: host: {
-            hostNames = hostNamesOf name host;
-            publicKey = host.hostKey;
-          }) sshHosts
-          // {
-            # Pin GitHub's published ED25519 host key for the github-secrets alias.
-            github = {
-              hostNames = singleton "github.com";
-              publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
-            };
-          };
+        knownHosts = mapAttrs (name: host: {
+          hostNames = hostNamesOf name host;
+          publicKey = host.hostKey;
+        }) sshHosts;
 
-        extraConfig =
-          concatStrings (
-            mapAttrsToList (
-              name:
-              { user, tailscale, ... }:
-              /* sshconfig */ ''
-                Host ${name} ${name}.${config.constants.tailnetDomain}
-                  HostName ${tailscale.ipv4}
-                  User ${user}
-                  StrictHostKeyChecking yes
-              ''
-            ) sshHosts
-          )
-          + /* sshconfig */ ''
-            # Keep the secrets repository separate from ordinary GitHub SSH traffic.
-            Host github-secrets
-              HostName github.com
-              HostKeyAlias github.com
-              User git
-              IdentityFile /home/${config.nunix.self.user}/.ssh/id_ed25519
-              IdentitiesOnly yes
-          '';
+        extraConfig = concatStrings (
+          mapAttrsToList (
+            name:
+            { user, tailscale, ... }:
+            /* sshconfig */ ''
+              Host ${name} ${name}.${config.constants.tailnetDomain}
+                HostName ${tailscale.ipv4}
+                User ${user}
+                StrictHostKeyChecking yes
+            ''
+          ) sshHosts
+        );
+      };
+    };
+
+  flake.modules.nixos.nix-build-credentials =
+    {
+      config,
+      pkgs,
+      lib,
+      ...
+    }:
+    let
+      inherit (lib.lists) singleton;
+      inherit (lib.meta) getExe';
+    in
+    {
+      programs.ssh = {
+        knownHosts.github = {
+          hostNames = singleton "github.com";
+          publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
+        };
+        extraConfig = /* sshconfig */ ''
+          # Keep the secrets repository separate from ordinary GitHub SSH traffic.
+          Host github-secrets
+            HostName github.com
+            HostKeyAlias github.com
+            User git
+            IdentityFile /home/${config.nunix.self.user}/.ssh/id_ed25519
+            IdentitiesOnly yes
+        '';
       };
 
-      # Flake fetching runs as the configured user, so every host needs its own
-      # unencrypted user key. Existing identities are never rotated.
+      sops.secrets.nix_access_token.sopsFile = "${inputs.my-secrets}/desktop/secrets.yaml";
+      nix.extraOptions = /* conf */ ''
+        !include ${config.sops.secrets.nix_access_token.path}
+      '';
+
+      # The user fetches private flake inputs with a dedicated GitHub deploy key.
       systemd.services.generate-user-ssh-key = {
         description = "Generate SSH key for ${config.nunix.self.user}";
         wantedBy = singleton "multi-user.target";

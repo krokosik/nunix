@@ -53,6 +53,9 @@
 
       environment = {
         systemPackages = with pkgs; [
+          nixd
+          nixfmt
+          nix-tree
           ruff # replace with uv managed in 26.11
           uv
           nodejs
