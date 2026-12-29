@@ -41,19 +41,22 @@
       };
 
       # Allow the primary local user to start the recorder's KMS capture helper.
-      security.polkit.enable = mkDefault true;
-      security.polkit.extraConfig = /* javascript */ ''
-        polkit.addRule(function(action, subject) {
-          if (action.id === "org.freedesktop.policykit.exec" &&
-              action.lookup("user") === "root" &&
-              (action.lookup("program") === "${gsrKmsServer}" ||
-               action.lookup("program") === "/run/current-system/sw/bin/gsr-kms-server") &&
-              subject.user === "${config.nunix.self.user}" &&
-              subject.local && subject.active) {
-            return polkit.Result.YES;
-          }
-        });
-      '';
+      security.polkit = {
+        enable = mkDefault true;
+        enablePkexecWrapper = true; # Needed for gpu screen recording
+        extraConfig = /* javascript */ ''
+          polkit.addRule(function(action, subject) {
+            if (action.id === "org.freedesktop.policykit.exec" &&
+                action.lookup("user") === "root" &&
+                (action.lookup("program") === "${gsrKmsServer}" ||
+                 action.lookup("program") === "/run/current-system/sw/bin/gsr-kms-server") &&
+                subject.user === "${config.nunix.self.user}" &&
+                subject.local && subject.active) {
+              return polkit.Result.YES;
+            }
+          });
+        '';
+      };
 
       # PLUGIN DEPS
       environment.systemPackages = with pkgs; [
