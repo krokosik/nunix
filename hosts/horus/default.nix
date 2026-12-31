@@ -18,7 +18,7 @@ in
         nixos.desktop
         nixos.tiling-desktop
         nixos.udmabuf
-        nixos.nvidia-fbcon-resolution
+        # nixos.nvidia-fbcon-resolution
         # nixos.ncro
       ];
       hardware = {
