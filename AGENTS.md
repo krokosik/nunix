@@ -44,6 +44,8 @@ procedures are in `README.md`.
   `specialArgs`. Reference other aspects as `config.flake.modules.<class>.<name>`.
 - Always assume the feature must be reusable, do not declare any host specific configurations
   or hardcoded assumptions about other modules. Prefer declaring options instead.
+- avoid creating enable options, rely on importing modules instead.
+- Imports of modules should always have a let ... in block that inherits nixos or homeManager as hm. The exception is an array preceded by with.
 
 ## How a host composes aspects
 

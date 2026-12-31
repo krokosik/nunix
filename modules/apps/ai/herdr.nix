@@ -11,7 +11,12 @@
 { inputs, config, ... }:
 {
   flake.modules.homeManager.herdr =
-    { lib, pkgs, osConfig, ... }:
+    {
+      lib,
+      pkgs,
+      osConfig,
+      ...
+    }:
     let
       inherit (lib.lists) singleton;
       inherit (lib.meta) getExe;
@@ -49,7 +54,9 @@
           if workstation == null || workstation == osConfig.networking.hostName then
             getExe herdr
           else
-            "${getExe pkgs.openssh} -t ${config.nunix.hosts.${workstation}.user}@${config.nunix.hosts.${workstation}.tailscale.ipv4} herdr";
+            "${getExe pkgs.openssh} -t ${config.nunix.hosts.${workstation}.user}@${
+              config.nunix.hosts.${workstation}.tailscale.ipv4
+            } herdr";
       };
 
       # Claude Code gets herdr's matcher, Codex registers the hook without one.

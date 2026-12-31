@@ -1,3 +1,7 @@
+{ config, ... }:
+let
+  inherit (config.flake.modules) nixos;
+in
 {
   flake.modules.nixos.podman =
     # Rootless Podman for the primary user on dev hosts.
@@ -14,27 +18,23 @@
     }:
     let
       inherit (lib.lists) singleton;
-      inherit (lib.modules) mkIf;
-      inherit (lib.options) mkEnableOption;
       inherit (config.users.users.${config.nunix.self.user}) uid;
     in
     {
-      options.desktop.podman.enable = mkEnableOption "rootless Podman with Docker CLI compatibility for the primary user";
+      imports = singleton nixos.oci-containers;
 
-      config = mkIf config.desktop.podman.enable {
-        virtualisation.podman = {
-          enable = true;
-          dockerCompat = true;
-          autoPrune.enable = true;
-          # Name resolution between containers on user-defined networks (compose).
-          defaultNetwork.settings.dns_enabled = true;
-        };
+      virtualisation.podman = {
+        enable = true;
+        dockerCompat = true;
+        autoPrune.enable = true;
+        # Name resolution between containers on user-defined networks (compose).
+        defaultNetwork.settings.dns_enabled = true;
+      };
 
-        # `podman compose` / `docker compose` delegate to docker-compose over the socket.
-        environment = {
-          systemPackages = singleton pkgs.docker-compose;
-          sessionVariables.DOCKER_HOST = "unix:///run/user/${toString uid}/podman/podman.sock";
-        };
+      # `podman compose` / `docker compose` delegate to docker-compose over the socket.
+      environment = {
+        systemPackages = singleton pkgs.docker-compose;
+        sessionVariables.DOCKER_HOST = "unix:///run/user/${toString uid}/podman/podman.sock";
       };
     };
 }

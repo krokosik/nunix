@@ -11,9 +11,71 @@ let
   workstations = lib.attrNames config.nunix.workstations;
 in
 {
-  flake.modules.nixos.voxtype-server = {
-    nunix.voxtype.server.enable = true;
-  };
+  flake.modules.nixos.voxtype-server =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      inherit (lib.lists) singleton;
+      inherit (lib.meta) getExe';
+      inherit (lib.modules) mkIf;
+      inherit (lib.strings) escapeShellArgs;
+      server = config.nunix.voxtype.server;
+      serverIp = config.nunix.hosts.${server.host}.tailscale.ipv4;
+      modelDefinitions = import "${inputs.voxtype}/nix/models.nix";
+    in
+    {
+      assertions = singleton {
+        assertion = server.host != null && config.networking.hostName == server.host;
+        message = "VoxType server aspect must be imported on nunix.voxtype.server.host (${toString server.host}).";
+      };
+
+      # Bind only to the server's Tailscale address, never LAN or public interfaces.
+      systemd.services.whisper-server = mkIf (server.host != null) {
+        description = "GPU transcription for VoxType clients over Tailscale";
+        wantedBy = singleton "multi-user.target";
+        wants = singleton "tailscaled.service";
+        after = singleton "tailscaled.service";
+        serviceConfig = {
+          ExecStart = escapeShellArgs [
+            (getExe' (pkgs.whisper-cpp.override { vulkanSupport = true; }) "whisper-server")
+            "--model"
+            (pkgs.fetchurl { inherit (modelDefinitions.large-v3-turbo) url hash; })
+            "--host"
+            serverIp
+            "--port"
+            (toString server.port)
+            "--language"
+            "auto"
+            # VoxType's remote mode posts to the OpenAI-compatible path.
+            "--inference-path"
+            "/v1/audio/transcriptions"
+          ];
+          Restart = "on-failure";
+          RestartSec = 5;
+          DynamicUser = true;
+          SupplementaryGroups = [
+            "render"
+            "video"
+          ];
+          NoNewPrivileges = true;
+          PrivateTmp = true;
+          ProtectHome = true;
+          ProtectSystem = "strict";
+          IPAddressDeny = "any";
+          IPAddressAllow = map (host: "${config.nunix.hosts.${host}.tailscale.ipv4}/32") server.clients;
+          RestrictAddressFamilies = [
+            "AF_UNIX"
+            "AF_INET"
+            "AF_INET6"
+          ];
+          UMask = "0077";
+        };
+      };
+    };
 
   flake.modules.nixos.voxtype =
     {
@@ -27,8 +89,8 @@ in
       inherit (lib.lists) head length singleton;
       inherit (lib.meta) getExe getExe';
       inherit (lib.modules) mkForce mkIf;
-      inherit (lib.options) mkEnableOption mkOption;
-      inherit (lib.strings) concatStringsSep escapeShellArgs;
+      inherit (lib.options) mkOption;
+      inherit (lib.strings) concatStringsSep;
       inherit (lib.trivial) importTOML;
       inherit (lib.types)
         listOf
@@ -43,8 +105,6 @@ in
       osConfig = config;
       serverIp = config.nunix.hosts.${cfg.server.host}.tailscale.ipv4;
       endpoint = "http://${serverIp}:${toString cfg.server.port}";
-
-      modelDefinitions = import "${inputs.voxtype}/nix/models.nix";
 
       settings = {
         state_file = "auto";
@@ -180,7 +240,6 @@ in
     in
     {
       options.nunix.voxtype.server = {
-        enable = mkEnableOption "the shared whisper-server for VoxType clients";
         host = mkOption {
           type = nullOr str;
           default = null;
@@ -215,54 +274,7 @@ in
             assertion = length workstations <= 1;
             message = "VoxType expects at most one workstation to run the whisper-server, found: ${concatStringsSep ", " workstations}.";
           }
-          {
-            assertion = cfg.server.enable -> config.networking.hostName == cfg.server.host;
-            message = "nunix.voxtype.server.enable must be set on nunix.voxtype.server.host (${toString cfg.server.host}).";
-          }
         ];
-
-        # Bind only to the server's Tailscale address, never LAN or public interfaces.
-        systemd.services.whisper-server = mkIf (cfg.server.enable && remote) {
-          description = "GPU transcription for VoxType clients over Tailscale";
-          wantedBy = singleton "multi-user.target";
-          wants = singleton "tailscaled.service";
-          after = singleton "tailscaled.service";
-          serviceConfig = {
-            ExecStart = escapeShellArgs [
-              (getExe' (pkgs.whisper-cpp.override { vulkanSupport = true; }) "whisper-server")
-              "--model"
-              (pkgs.fetchurl { inherit (modelDefinitions.large-v3-turbo) url hash; })
-              "--host"
-              serverIp
-              "--port"
-              (toString cfg.server.port)
-              "--language"
-              "auto"
-              # VoxType's remote mode posts to the OpenAI-compatible path.
-              "--inference-path"
-              "/v1/audio/transcriptions"
-            ];
-            Restart = "on-failure";
-            RestartSec = 5;
-            DynamicUser = true;
-            SupplementaryGroups = [
-              "render"
-              "video"
-            ];
-            NoNewPrivileges = true;
-            PrivateTmp = true;
-            ProtectHome = true;
-            ProtectSystem = "strict";
-            IPAddressDeny = "any";
-            IPAddressAllow = map (host: "${config.nunix.hosts.${host}.tailscale.ipv4}/32") cfg.server.clients;
-            RestrictAddressFamilies = [
-              "AF_UNIX"
-              "AF_INET"
-              "AF_INET6"
-            ];
-            UMask = "0077";
-          };
-        };
       };
     };
 }

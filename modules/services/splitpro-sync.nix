@@ -11,7 +11,6 @@
       inherit (lib.meta) getExe';
       inherit (lib.options) mkOption;
       inherit (lib.types)
-        attrsOf
         ints
         listOf
         nonEmptyStr
@@ -21,6 +20,49 @@
       unit = "splitpro-sync.service";
       secret = name: config.sops.secrets.${name}.path;
       package = pkgs.callPackage ../../finance-ingest/package.nix { };
+      categoryMap = {
+        entertainment = "Entertainment";
+        games = "Entertainment";
+        movies = "Entertainment";
+        music = "Entertainment";
+        sports = "Sports & Fitness";
+        food = "Food & Drink";
+        diningOut = "Food & Drink";
+        groceries = "Groceries";
+        liquor = "Going Out";
+        home = "Home Improvement";
+        electronics = "Shopping";
+        furniture = "Home Improvement";
+        supplies = "Shopping";
+        maintenance = "Home Improvement";
+        mortgage = "Mortgage / Rent";
+        rent = "Mortgage / Rent";
+        pets = "Shopping";
+        services = "Services";
+        clothing = "Shopping";
+        gifts = "Gifts & Donations";
+        insurance = "Insurance";
+        medical = "Healthcare";
+        taxes = "Taxes";
+        travel = "Travel";
+        bicycle = "Transportation";
+        bus = "Transportation";
+        train = "Train";
+        car = "Transportation";
+        fuel = "Transportation";
+        hotel = "Travel";
+        parking = "Transportation";
+        plane = "Travel";
+        taxi = "Taxi";
+        utilities = "Utilities";
+        cleaning = "Services";
+        electricity = "Utilities";
+        gas = "Utilities";
+        internet = "Internet";
+        trash = "Trash";
+        phone = "Utilities";
+        water = "Utilities";
+      };
     in
     {
       options.services.splitpro-sync = {
@@ -85,20 +127,6 @@
           description = "After how many days a payment without a bank transaction is tagged unmatched.";
         };
 
-        categoryMap = mkOption {
-          type = attrsOf nonEmptyStr;
-          default = { };
-          example = {
-            diningOut = "Restaurants";
-            groceries = "Groceries";
-          };
-          description = ''
-            Sure category name for each SplitPro category key (see SplitPro's
-            src/lib/category.ts). Unmapped expenses keep the bank transaction's category,
-            or none.
-          '';
-        };
-
         interval = mkOption {
           type = nonEmptyStr;
           default = "hourly";
@@ -121,8 +149,8 @@
               since
               matchDays
               unmatchedAfterDays
-              categoryMap
               ;
+            inherit categoryMap;
             timeZone = config.time.timeZone;
           };
           serviceConfig = import ./_finance-hardening.nix // {

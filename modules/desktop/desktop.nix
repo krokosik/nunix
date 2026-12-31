@@ -1,7 +1,10 @@
 { config, ... }:
+let
+  hm = config.flake.modules.homeManager;
+in
 {
   flake.modules.nixos.desktop =
-    { lib, ... }:
+    { ... }:
     {
       imports = with config.flake.modules.nixos; [
         common
@@ -19,7 +22,6 @@
         brave
         moonlight
         vlc
-        desktop-git
         desktop-tailscale
         extra-users
         file-manager
@@ -28,18 +30,19 @@
         peripherals
         pipewire
         plymouth
-        podman
         samba-mounts
         theme
         tlp
         voxtype
-        windows-partition
         wine
         localsend
       ];
 
       # Every user on a desktop host gets the shared desktop environment
-      home-manager.sharedModules = lib.singleton config.flake.modules.homeManager.shared-desktop;
+      home-manager.sharedModules = with hm; [
+        shared-desktop
+        desktop-git
+      ];
 
       services = {
         accounts-daemon.enable = true;

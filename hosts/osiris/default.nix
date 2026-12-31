@@ -18,6 +18,7 @@ in
         inputs.nixos-hardware.nixosModules.common-pc-ssd
         inputs.nixflix.nixosModules.default
         inputs.niks3.nixosModules.default
+        nixos.oci-containers
         nixos.btop-intel-gpu
         nixos.intel-gpu
         nixos.boot
@@ -51,9 +52,6 @@ in
         nixos.server
       ];
       hardware.facter.reportPath = ./facter.json;
-
-      mkAuthentik.google.enable = true;
-      mkContainers.enable = true;
 
       services = {
         # Unused SSD with pending/reallocated sectors; not part of either ZFS pool.
@@ -122,54 +120,7 @@ in
         allowedSources = singleton ingress.tunnel.edgeIPv4;
       };
 
-      services.splitpro-sync = {
-        since = "2027-01-01";
-        # SplitPro's category keys (its src/lib/category.ts; a section name means its "other") to
-        # Sure categories. Unmapped ones keep the bank transaction's category.
-        categoryMap = {
-          entertainment = "Entertainment";
-          games = "Entertainment";
-          movies = "Entertainment";
-          music = "Entertainment";
-          sports = "Sports & Fitness";
-          food = "Food & Drink";
-          diningOut = "Food & Drink";
-          groceries = "Groceries";
-          liquor = "Going Out";
-          home = "Home Improvement";
-          electronics = "Shopping";
-          furniture = "Home Improvement";
-          supplies = "Shopping";
-          maintenance = "Home Improvement";
-          mortgage = "Mortgage / Rent";
-          rent = "Mortgage / Rent";
-          pets = "Shopping";
-          services = "Services";
-          clothing = "Shopping";
-          gifts = "Gifts & Donations";
-          insurance = "Insurance";
-          medical = "Healthcare";
-          taxes = "Taxes";
-          travel = "Travel";
-          bicycle = "Transportation";
-          bus = "Transportation";
-          train = "Train";
-          car = "Transportation";
-          fuel = "Transportation";
-          hotel = "Travel";
-          parking = "Transportation";
-          plane = "Travel";
-          taxi = "Taxi";
-          utilities = "Utilities";
-          cleaning = "Services";
-          electricity = "Utilities";
-          gas = "Utilities";
-          internet = "Internet";
-          trash = "Trash";
-          phone = "Utilities";
-          water = "Utilities";
-        };
-      };
+      services.splitpro-sync.since = "2027-01-01";
 
       system.stateVersion = "26.05";
     };

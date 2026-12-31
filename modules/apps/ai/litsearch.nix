@@ -7,7 +7,7 @@ let
   inherit (config.flake.nunix.litsearch) libraryHost;
 in
 {
-  config.flake.modules.homeManager.litsearch =
+  flake.modules.homeManager.litsearch =
     {
       config,
       lib,

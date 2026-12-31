@@ -17,7 +17,9 @@ in
         nixos.bare-metal
         nixos.desktop
         nixos.tiling-desktop
+        nixos.windows-partition
         nixos.udmabuf
+        nixos.podman
         # nixos.nvidia-fbcon-resolution
         # nixos.ncro
       ];
@@ -25,9 +27,6 @@ in
         facter.reportPath = ./facter.json;
         nvidia.branch = "latest";
       };
-
-      mkContainers.enable = true;
-      desktop.podman.enable = true;
 
       desktop.windows.partition = {
         device = "/dev/disk/by-uuid/54E87E4BE87E2AFE";

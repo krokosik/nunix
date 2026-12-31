@@ -1,8 +1,6 @@
 # Dux Calendar (dcal). `nixos.dcal` installs the app and starts its daemon with
-# the graphical session on every desktop. `homeManager.dcal-export` is off by
-# default and periodically writes upcoming events to a JSON file. A host enables
-# it by importing the module and setting `services.dcal-export`
-# (see hosts/lindbladian).
+# the graphical session on every desktop. Import `homeManager.dcal-export` for
+# users who need a periodic JSON export (see `homeManager.obsidian-calendar`).
 _: {
   flake.modules.nixos.dcal = {
     programs.dux-calendar = {
@@ -20,12 +18,8 @@ _: {
       ...
     }:
     let
-      inherit (lib)
-        mkOption
-        mkEnableOption
-        mkIf
-        types
-        ;
+      inherit (lib.options) mkOption;
+      types = lib.types;
       inherit (lib.lists) singleton;
       inherit (lib.meta) getExe;
 
@@ -103,8 +97,6 @@ _: {
     in
     {
       options.services.dcal-export = {
-        enable = mkEnableOption "periodic export of Dux Calendar events to a JSON file";
-
         package = mkOption {
           type = types.package;
           default = osDcal.package or pkgs.dux-calendar;
@@ -175,7 +167,7 @@ _: {
         };
       };
 
-      config = mkIf cfg.enable {
+      config = {
         systemd.user = {
           services.dcal-export = {
             Unit = {

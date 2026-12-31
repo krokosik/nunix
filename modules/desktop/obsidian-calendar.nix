@@ -1,17 +1,16 @@
-{ config, ... }:
+{ config, lib, ... }:
 let
   hm = config.flake.modules.homeManager;
+  inherit (lib.lists) singleton;
 in
 {
-  flake.modules.nixos.obsidian-calendar = { config, lib, ... }: {
-    home-manager.users.${config.nunix.self.user}.imports = lib.lists.singleton hm.obsidian-calendar;
-  };
-  flake.modules.homeManager.obsidian-calendar = { config, lib, ... }: {
-    imports = lib.lists.singleton hm.dcal-export;
-    services.dcal-export = {
-      enable = true;
-      requireDaemonUnit = false;
-      outputFile = "${config.xdg.userDirs.documents}/vault/SYSTEM/CALENDAR/events.json";
+  flake.modules.homeManager.obsidian-calendar =
+    { config, ... }:
+    {
+      imports = singleton hm.dcal-export;
+      services.dcal-export = {
+        requireDaemonUnit = false;
+        outputFile = "${config.xdg.userDirs.documents}/vault/SYSTEM/CALENDAR/events.json";
+      };
     };
-  };
 }

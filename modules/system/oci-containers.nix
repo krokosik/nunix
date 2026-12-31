@@ -39,8 +39,8 @@
         unique
         length
         ;
-      inherit (lib.modules) mkIf mkMerge;
-      inherit (lib.options) literalExpression mkEnableOption mkOption;
+      inherit (lib.modules) mkMerge;
+      inherit (lib.options) literalExpression mkOption;
       inherit (lib.types)
         attrsOf
         bool
@@ -52,16 +52,10 @@
         submodule
         ;
 
-      cfg = config.mkContainers;
       svcs = config.mkContainerServices;
       homeOf = name: "/var/lib/podman/${name}";
     in
     {
-      options.mkContainers.enable = mkEnableOption ''
-        rootless Podman as the oci-containers backend, plus the per-svc
-        plumbing declared through `mkContainerServices`
-      '';
-
       options.mkContainerServices = mkOption {
         type = attrsOf (
           submodule (
@@ -174,114 +168,104 @@
         '';
       };
 
-      config = mkMerge [
-        {
-          # Declaring svcs on a host without the aspect would emit nothing.
-          assertions = singleton {
-            assertion = svcs == { } || cfg.enable;
-            message = "mkContainerServices is set but mkContainers.enable is false";
-          };
-        }
-
-        (mkIf cfg.enable {
-          assertions =
-            mapAttrsToList (name: svc: {
-              assertion = svc.port == null || (svc.containerPort != null && svc.port >= 1024);
-              message = "mkContainerServices.${name}: rootless host port must be >= 1024 and containerPort non-null";
-            }) svcs
-            ++ mapAttrsToList (name: container: {
-              assertion =
-                container.imageFile != null || container.imageStream != null || hasInfix "@sha256:" container.image;
-              message = "OCI container ${name} must use a Nix-built image or pin its registry image by digest.";
-            }) config.virtualisation.oci-containers.containers
-            ++ singleton (
-              let
-                uids = mapAttrsToList (_: svc: svc.uid) svcs;
-              in
-              {
-                assertion = length uids == length (unique uids);
-                message = "mkContainerServices: every svc needs a distinct uid";
-              }
-            );
-
-          users = {
-            users = mapAttrs (name: svc: {
-              isSystemUser = true;
-              inherit (svc) uid extraGroups;
-              group = name;
-              home = homeOf name;
-              createHome = true;
-              autoSubUidGidRange = true;
-              linger = true;
-            }) svcs;
-            groups = mapAttrs (_: svc: { gid = svc.uid; }) svcs;
-          };
-
-          virtualisation = {
-            podman = {
-              enable = true;
-              autoPrune.enable = true;
-            };
-            oci-containers = {
-              backend = "podman";
-
-              # Per-svc container fragments contributed via `mkContainerServices.<name>`.
-              # Each entry merges with the svc module's own container definition
-              # (image, volumes, extra env), which stays in the svc module.
-              containers = mapAttrs (
-                name: svc:
-                mkMerge [
-                  {
-                    podman.user = name;
-                    extraOptions = [
-                      "--security-opt=no-new-privileges"
-                    ]
-                    ++ optional (
-                      svc.ctrUid != 0
-                    ) "--userns=keep-id:uid=${toString svc.ctrUid},gid=${toString svc.ctrGid}"
-                    ++ optional (svc.extraGroups != [ ]) "--group-add=keep-groups"
-                    ++ optional (svc.hostPorts != [ ]) (
-                      "--network=pasta:"
-                      + concatStringsSep "," (
-                        concatMap (p: [
-                          "-T"
-                          (toString p)
-                        ]) svc.hostPorts
-                      )
-                    );
-                  }
-                  (optionalAttrs (svc.port != null) {
-                    ports = singleton "127.0.0.1:${toString svc.port}:${toString svc.containerPort}";
-                  })
-                  (optionalAttrs svc.linuxServer {
-                    user = "0:0";
-                    environment = {
-                      PUID = toString svc.ctrUid;
-                      PGID = toString svc.ctrGid;
-                    };
-                  })
-                  (optionalAttrs svc.tzEnv {
-                    environment.TZ = config.time.timeZone;
-                  })
-                ]
-              ) svcs;
-            };
-          };
-
-          # State dirs are owned by the svc user. `Z` re-chowns pre-existing data
-          # (e.g. left behind by the former rootful Docker uids) on activation.
-          systemd.tmpfiles.rules = concatLists (
-            mapAttrsToList (
-              name: svc:
-              concatLists (
-                map (dir: [
-                  "d ${dir} 0750 ${name} ${name} -"
-                  "Z ${dir} - ${name} ${name} -"
-                ]) svc.stateDirs
-              )
-            ) svcs
+      config = {
+        assertions =
+          mapAttrsToList (name: svc: {
+            assertion = svc.port == null || (svc.containerPort != null && svc.port >= 1024);
+            message = "mkContainerServices.${name}: rootless host port must be >= 1024 and containerPort non-null";
+          }) svcs
+          ++ mapAttrsToList (name: container: {
+            assertion =
+              container.imageFile != null || container.imageStream != null || hasInfix "@sha256:" container.image;
+            message = "OCI container ${name} must use a Nix-built image or pin its registry image by digest.";
+          }) config.virtualisation.oci-containers.containers
+          ++ singleton (
+            let
+              uids = mapAttrsToList (_: svc: svc.uid) svcs;
+            in
+            {
+              assertion = length uids == length (unique uids);
+              message = "mkContainerServices: every svc needs a distinct uid";
+            }
           );
-        })
-      ];
+
+        users = {
+          users = mapAttrs (name: svc: {
+            isSystemUser = true;
+            inherit (svc) uid extraGroups;
+            group = name;
+            home = homeOf name;
+            createHome = true;
+            autoSubUidGidRange = true;
+            linger = true;
+          }) svcs;
+          groups = mapAttrs (_: svc: { gid = svc.uid; }) svcs;
+        };
+
+        virtualisation = {
+          podman = {
+            enable = true;
+            autoPrune.enable = true;
+          };
+          oci-containers = {
+            backend = "podman";
+
+            # Per-svc container fragments contributed via `mkContainerServices.<name>`.
+            # Each entry merges with the svc module's own container definition
+            # (image, volumes, extra env), which stays in the svc module.
+            containers = mapAttrs (
+              name: svc:
+              mkMerge [
+                {
+                  podman.user = name;
+                  extraOptions = [
+                    "--security-opt=no-new-privileges"
+                  ]
+                  ++ optional (
+                    svc.ctrUid != 0
+                  ) "--userns=keep-id:uid=${toString svc.ctrUid},gid=${toString svc.ctrGid}"
+                  ++ optional (svc.extraGroups != [ ]) "--group-add=keep-groups"
+                  ++ optional (svc.hostPorts != [ ]) (
+                    "--network=pasta:"
+                    + concatStringsSep "," (
+                      concatMap (p: [
+                        "-T"
+                        (toString p)
+                      ]) svc.hostPorts
+                    )
+                  );
+                }
+                (optionalAttrs (svc.port != null) {
+                  ports = singleton "127.0.0.1:${toString svc.port}:${toString svc.containerPort}";
+                })
+                (optionalAttrs svc.linuxServer {
+                  user = "0:0";
+                  environment = {
+                    PUID = toString svc.ctrUid;
+                    PGID = toString svc.ctrGid;
+                  };
+                })
+                (optionalAttrs svc.tzEnv {
+                  environment.TZ = config.time.timeZone;
+                })
+              ]
+            ) svcs;
+          };
+        };
+
+        # State dirs are owned by the svc user. `Z` re-chowns pre-existing data
+        # (e.g. left behind by the former rootful Docker uids) on activation.
+        systemd.tmpfiles.rules = concatLists (
+          mapAttrsToList (
+            name: svc:
+            concatLists (
+              map (dir: [
+                "d ${dir} 0750 ${name} ${name} -"
+                "Z ${dir} - ${name} ${name} -"
+              ]) svc.stateDirs
+            )
+          ) svcs
+        );
+      };
     };
 }

@@ -2,31 +2,27 @@
   flake.modules.nixos.windows-partition =
     { config, lib, ... }:
     let
-      inherit (lib.modules) mkIf;
       inherit (lib.options) mkOption;
-      inherit (lib.types) nullOr str;
+      inherit (lib.types) str;
 
       cfg = config.desktop.windows.partition;
-      enabled = cfg.device != null && cfg.guid != null;
       mountPath = "/mnt/c";
     in
     {
       options.desktop.windows.partition = {
         device = mkOption {
-          type = nullOr str;
-          default = null;
+          type = str;
           description = "Device path of the Windows NTFS partition.";
         };
 
         guid = mkOption {
-          type = nullOr str;
-          default = null;
+          type = str;
           description = "Partition GUID of the EFI system partition containing Windows Boot Manager.";
         };
       };
 
       config = {
-        fonts.fontconfig = mkIf enabled {
+        fonts.fontconfig = {
           enable = true;
 
           localConf = /* xml */ ''
@@ -47,7 +43,7 @@
           '';
         };
 
-        fileSystems.${mountPath} = mkIf enabled {
+        fileSystems.${mountPath} = {
           inherit (cfg) device;
           fsType = "ntfs3";
           options = [
@@ -62,7 +58,7 @@
           ];
         };
 
-        boot.loader.limine.extraEntries = mkIf enabled /* limine */ ''
+        boot.loader.limine.extraEntries = /* limine */ ''
           /Windows 11
               protocol: efi_chainload
               image_path: guid(${cfg.guid}):/EFI/Microsoft/Boot/bootmgfw.efi

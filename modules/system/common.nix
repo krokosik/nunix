@@ -3,7 +3,6 @@
   flake.modules.nixos.common = {
     imports = [
       config.flake.modules.nixos.observability
-      config.flake.modules.nixos.oci-containers
       config.flake.modules.nixos.niks3
       config.flake.modules.nixos.tz-locale
       config.flake.modules.nixos.timesyncd

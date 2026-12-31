@@ -15,7 +15,6 @@ in
         nixos.computer-use
         nixos.deslop-please
         nixos.lab-telegraf
-        nixos.obsidian-calendar
         nixos.freecad
         nixos.kicad
         nixos.inventor
@@ -24,6 +23,7 @@ in
         inputs.nixos-hardware.nixosModules.common-cpu-intel-cpu-only
         inputs.nixos-hardware.nixosModules.common-gpu-nvidia-nonprime
         inputs.nixos-hardware.nixosModules.common-pc-ssd
+        nixos.podman
         nixos.sunshine
         nixos.steam
         nixos.fleet-ci
@@ -33,6 +33,7 @@ in
         nixos.bare-metal
         nixos.desktop
         nixos.tiling-desktop
+        nixos.windows-partition
         nixos.dsearch-indexer
         nixos.litsearch-convert
         # nixos.ncro
@@ -46,7 +47,6 @@ in
       extraUsers = singleton "lab";
 
       desktop.sambaMounts.allUsers = true;
-      desktop.podman.enable = true;
 
       boot = {
         initrd.kernelModules = [
@@ -77,7 +77,10 @@ in
 
       stylix.image = mkForce ../../wallpapers/wallpaper_thz.jpg;
 
-      home-manager.users.${config.nunix.self.user}.imports = [ hm.private-desktop ];
+      home-manager.users.${config.nunix.self.user}.imports = [
+        hm.private-desktop
+        hm.obsidian-calendar
+      ];
 
       home-manager.sharedModules = [
         hm.orcaslicer

@@ -61,8 +61,8 @@ The tailnet encrypts the connection and no API secret is needed.
 ## Dux Calendar (dcal)
 
 `nixos.dcal` (all desktops) installs the app and starts `dcal.service` with the graphical session.
-`homeManager.dcal-export` is an opt-in module (`services.dcal-export.*`) that writes upcoming events to
-`outputFile` as JSON; only lindbladian imports and enables it. The timer is `WantedBy` and `PartOf` `dcal.service`, so it starts and stops with the daemon.
+Importing `homeManager.dcal-export` activates the periodic export (`services.dcal-export.*`) that
+writes upcoming events to `outputFile` as JSON; only lindbladian imports it. The timer is `WantedBy` and `PartOf` `dcal.service`, so it starts and stops with the daemon.
 The export service uses `Requisite=` on the daemon, so a run fails when the daemon is down instead of starting it.
 Retries come from `Restart=on-failure` on the oneshot, not from the script.
 
